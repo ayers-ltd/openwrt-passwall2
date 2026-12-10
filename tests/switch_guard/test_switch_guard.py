@@ -359,6 +359,24 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(events, ["preflight", "arm", "stop", "state"])
 
 
+class CoreResolutionTests(unittest.TestCase):
+    def test_unconfigured_custom_core_uses_binary_and_rejects_directories(self):
+        source=(APP/'utils.sh').read_text()
+        start=source.index('first_type() {')
+        end=source.index('\n}',start)+2
+        script='''config_n_get() { printf '%s\\n' "$CUSTOM"; }
+. "$GUARD_SCRIPT"
+'''+source[start:end]+'''\nguard_core sh sh_file\n'''
+        with tempfile.TemporaryDirectory(dir=os.environ.get('PW2_TEST_TMP')) as directory:
+            for custom, success in [('',True),('/bin/sh',True),(directory,False)]:
+                with self.subTest(custom=custom):
+                    r=subprocess.run(['busybox','ash'],input=script,text=True,capture_output=True,
+                        env={**os.environ,'APP_PATH':str(APP),'GUARD_SCRIPT':str(APP/'switch_guard.sh'),'CUSTOM':custom})
+                    self.assertEqual(r.returncode==0,success,r.stderr)
+                    if success:
+                        self.assertTrue(Path(r.stdout.strip()).is_file())
+
+
 @unittest.skipUnless(LUA, "Lua 5.1 is required")
 class ReadinessTests(unittest.TestCase):
     """Exercise the actual shell verifier against failing/succeeding adapters."""

@@ -26,6 +26,16 @@ guard_fingerprint() {
 	uci -q export "$CONFIG" | md5sum | awk '{print $1}'
 }
 
+guard_core() {
+	local name="$1" option="$2" configured executable
+	configured=$(config_n_get @global_app[0] "$option")
+	[ -n "$configured" ] || configured="$name"
+	executable=$(first_type "$configured" "$name")
+	# An empty argument to first_type can otherwise resolve to /bin/.
+	[ -n "$executable" ] && [ -f "$executable" ] && [ -x "$executable" ] || return 1
+	printf '%s\n' "$executable"
+}
+
 guard_preflight() (
 	umask 077
 	mkdir -p "$GUARD_DIR" || return 1
@@ -115,11 +125,11 @@ guard_preflight() (
 		case "$file" in node_*.json) ;; *) return 1 ;; esac
 		case "$file" in */*) return 1 ;; esac
 		case "$kind" in
-			Xray) core=$(first_type "$(config_n_get @global_app[0] xray_file)" xray) ;;
-			sing-box) core=$(first_type "$(config_n_get @global_app[0] sing_box_file)" sing-box) ;;
+			Xray) core=$(guard_core xray xray_file) ;;
+			sing-box) core=$(guard_core sing-box sing_box_file) ;;
 			*) return 1 ;;
 		esac
-		[ -n "$core" ] && [ -x "$core" ] || {
+		[ -n "$core" ] && [ -f "$core" ] && [ -x "$core" ] || {
 			guard_fail "A required proxy executable is missing."; return 1;
 		}
 		if [ "$kind" = Xray ]; then

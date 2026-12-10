@@ -7,8 +7,8 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-passwall2
 PKG_VERSION:=26.11.3
-PKG_RELEASE:=7.switchguard7.owrt24108.20261210
-PKG_PO_VERSION:=$(PKG_VERSION)-switchguard7.owrt24108.20261210
+PKG_RELEASE:=8.switchguard8.owrt24108.20261210
+PKG_PO_VERSION:=$(PKG_VERSION)-switchguard8.owrt24108.20261210
 
 PKG_CONFIG_DEPENDS:= \
 	CONFIG_PACKAGE_$(PKG_NAME)_Iptables_Transparent_Proxy \
