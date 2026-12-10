@@ -79,6 +79,49 @@ s:tab("Main", translate("Main"))
 o = s:taboption("Main", Flag, "enabled", translate("Main switch"))
 o.rmempty = false
 
+o = s:taboption("Main", Flag, "switch_guard", translate("Strict switch protection"),
+	translate("Xray with fw4/nftables only. Blocks public client traffic during apply/restart and releases it only after expected exits are verified. Flow offloading must be disabled."))
+o.default = "0"
+o.rmempty = false
+
+o = s:taboption("Main", DynamicList, "switch_guard_interfaces", translate("Protected LAN devices"),
+	translate("Select actual Linux LAN devices (for example br-lan). Both IPv4 and IPv6 traffic on these devices is protected, including direct rules."))
+o:depends("switch_guard", "1")
+for _, device in ipairs(api.get_network_devices()) do o:value(device.name, device.label) end
+o.validate = function(self, value)
+	if #value <= 15 and value ~= "lo" and value:match("^[%w_.:%-]+$") then return value end
+	return nil, translate("Invalid LAN device")
+end
+
+o = s:taboption("Main", DynamicList, "switch_guard_bypass", translate("Management bypass networks"),
+	translate("Traffic to these networks remains allowed during protection. Include this router's management addresses, local DNS and required LAN services. Configure IPv4 and IPv6 explicitly."))
+o:depends("switch_guard", "1")
+o.datatype = "ipmask"
+o.default = { "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "fc00::/7", "fe80::/10", "ff00::/8" }
+
+o = s:taboption("Main", DynamicList, "switch_guard_probes", translate("Expected exit probes"),
+	translate("Format: instance|https://host/ip|expected-IP. Use * for every instance, or acl_default / an ACL instance name. The URL must return HTTP 200 and only the expected IP. Configure every critical shunt destination; credentials are not allowed in URLs."))
+o:depends("switch_guard", "1")
+o.placeholder = "*|https://jenkins.vnay.vn/ip|18.162.214.24"
+
+o = s:taboption("Main", DummyValue, "switch_guard_status", translate("Switch protection status"))
+o.cfgvalue = function()
+	local state = api.jsonc.parse(api.fs.readfile("/tmp/etc/passwall2_switch_guard/status.json") or "")
+	if type(state) ~= "table" then return translate("Not started") end
+	return string.format("%s: %s (%s)", state.phase or "", state.message or "",
+		state.blocked and translate("Blocked") or translate("Unblocked"))
+end
+
+if api.fs.access("/tmp/etc/passwall2_switch_guard/blocked") then
+	o = s:taboption("Main", Button, "switch_guard_release", translate("Release switch protection"),
+		translate("Explicit recovery: removes protection and permits direct routing. Does not verify the proxy or disable protection for the next restart."))
+	o.inputtitle = translate("Release protection and permit direct routing")
+	o.inputstyle = "reset"
+	o.write = function()
+		api.sys.call("/etc/init.d/passwall2 switch_guard_release >/dev/null 2>&1")
+	end
+end
+
 ---- Node
 o = s:taboption("Main", ListValue, "node", "<a style='color: red'>" .. translate("Node") .. "</a>")
 o.template = m:template_path("/cbi/nodes_listvalue")

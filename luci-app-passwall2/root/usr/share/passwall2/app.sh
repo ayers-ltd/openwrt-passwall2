@@ -71,6 +71,7 @@ run_xray() {
 	local flag node redir_port socks_address socks_port socks_username socks_password http_address http_port http_username http_password
 	local dns_listen_port direct_dns_query_strategy remote_dns_protocol remote_dns_udp_server remote_dns_udp_port remote_dns_tcp_server remote_dns_tcp_port remote_dns_doh remote_dns_client_ip remote_dns_detour remote_fakedns remote_dns_query_strategy dns_cache
 	local loglevel log_file config_file
+	local guard_probe_port
 	eval_set_val $@
 	node_protocol=$(config_n_get $node protocol)
 	[ -n "$log_file" ] || local log_file="/dev/null"
@@ -83,6 +84,12 @@ run_xray() {
 		busybox pgrep -af "$TMP_BIN_PATH" | awk -v P1="${flag}" 'BEGIN{IGNORECASE=1}$0~P1{print $1}' | xargs kill -9 >/dev/null 2>&1
 		json_add_string "flag" "${flag}"
 	}
+	# Each protected transparent-proxy instance gets its own loopback-only probe.
+	if [ "$PW2_SWITCH_GUARD" = "1" ] && [ -n "$redir_port" ]; then
+		guard_probe_port=$(get_new_port auto tcp)
+		[ -n "$guard_probe_port" ] || return 1
+		json_add_string "guard_probe_port" "$guard_probe_port"
+	fi
 	[ -n "$socks_address" ] && [ -n "$socks_port" ] && {
 		json_add_string "local_socks_address" "${socks_address}"
 		json_add_string "local_socks_port" "${socks_port}"
@@ -194,6 +201,9 @@ run_xray() {
 	$XRAY_BIN run -test -c "$config_file" > $test_log_file; local status=$?
 	if [ "${status}" == 0 ]; then
 		ln_run ${QUEUE_RUN} "$XRAY_BIN" xray $log_file run -c "$config_file"
+		if [ -n "$guard_probe_port" ]; then
+			printf '%s\t%s\t%s\n' "$flag" "$node" "$guard_probe_port" >> /tmp/etc/passwall2_switch_guard/instances
+		fi
 		[ -n "${log_out}" ] && log 2 ${log_out}
 		unset log_out
 	else

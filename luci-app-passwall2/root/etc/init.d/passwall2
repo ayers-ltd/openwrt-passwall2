@@ -7,6 +7,33 @@ STOP=15
 APP_FILE=${APP_PATH}/app.sh
 LOCK_FILE=${LOCK_PATH}/${CONFIG}.lock
 
+. "$APP_PATH/switch_guard.sh"
+EXTRA_COMMANDS="switch_guard_release"
+EXTRA_HELP="	switch_guard_release	Explicitly release strict protection (permits direct routing)"
+
+start_checked() {
+	local status
+	if guard_enabled; then
+		PW2_SWITCH_GUARD=1 "$APP_FILE" start "$1" 9>&-
+	else
+		"$APP_FILE" start "$1" 9>&-
+	fi
+	status=$?
+	if [ "$status" -ne 0 ]; then
+		[ ! -e "$GUARD_DIR/blocked" ] || guard_fail "Service startup failed; protection remains active."
+		return "$status"
+	fi
+	guard_verify
+}
+
+switch_guard_release() {
+	set_lock || return 1
+	guard_release
+	local status=$?
+	unset_lock
+	return "$status"
+}
+
 set_lock() {
 	mkdir -p "$LOCK_PATH" || return 1
 	command exec 9>"$LOCK_FILE" || return 1
@@ -26,6 +53,15 @@ unset_lock() {
 
 boot_func() {
 	rm -f ${LOCK_PATH}/${CONFIG}_ready.lock
+	# Protect the boot delay as well as the later restart.
+	if guard_enabled; then
+		set_lock || return 1
+		if ! guard_preflight stop || ! guard_arm; then
+			unset_lock
+			return 1
+		fi
+		unset_lock
+	fi
 	local delay=$(uci -q get ${CONFIG}.@global_delay[0].start_delay || echo 1)
 	if [ "$delay" -gt 0 ]; then
 		log_i18n 0 "Start after a delay of %s seconds!" "${delay}"
@@ -43,8 +79,11 @@ start() {
 	local action=${2:-$1}
 	[ "$action" = "start" ] && action=
 	set_lock || { log_i18n 0 "The script is already running, do not run it again. Exit."; return 0; }
-	"$APP_FILE" start "$action" 9>&-
-	local status=$?
+	local status=1
+	if guard_preflight && guard_arm; then
+		start_checked "$action"
+		status=$?
+	fi
 	unset_lock
 	return "$status"
 }
@@ -53,8 +92,12 @@ stop() {
 	local action=${2:-$1}
 	[ "$action" = "stop" ] && action=
 	set_lock_wait || { log_i18n 0 "Unable to acquire the stop lock. Exiting."; return 1; }
-	"$APP_FILE" stop "$action" 9>&-
-	local status=$?
+	local status=1
+	if guard_preflight stop && guard_arm; then
+		"$APP_FILE" stop "$action" 9>&-
+		status=$?
+		[ ! -e "$GUARD_DIR/blocked" ] || guard_state stopped "Service stopped; strict protection remains active."
+	fi
 	unset_lock
 	return "$status"
 }
@@ -84,9 +127,24 @@ restart() {
 		unset_lock
 		return 1
 	fi
-	"$APP_FILE" stop "$action" 9>&-
-	"$APP_FILE" start "$action" 9>&-
-	local status=$?
+	local status=1 mode=apply
+	if guard_enabled && [ "$(config_n_get @global[0] enabled 0)" != 1 ] &&
+		[ "$(config_n_get @global[0] acl_enable 0)" != 1 ]; then
+		mode=stop
+	fi
+	if guard_preflight "$mode" && guard_arm; then
+		if "$APP_FILE" stop "$action" 9>&-; then
+			if [ "$mode" = stop ]; then
+				guard_state stopped "Service disabled; strict protection remains active."
+				status=$?
+			else
+				start_checked "$action"
+				status=$?
+			fi
+		else
+			[ ! -e "$GUARD_DIR/blocked" ] || guard_fail "Service stop failed; protection remains active."
+		fi
+	fi
 	unset_lock
 	return "$status"
 }

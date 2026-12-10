@@ -1,6 +1,7 @@
 
 config global
 	option enabled '0'
+	option switch_guard '0'
 	option node_socks_port '1070'
 	option localhost_proxy '1'
 	option client_proxy '1'

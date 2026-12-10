@@ -978,6 +978,13 @@ function gen_config(var)
 	local dns = {}
 	local fakedns = nil
 	local inbounds = {}
+	if var.guard_probe_port then
+		table.insert(inbounds, {
+			tag = "guard-probe", listen = "127.0.0.1", port = tonumber(var.guard_probe_port),
+			protocol = "socks", settings = { auth = "noauth", udp = false },
+			sniffing = { enabled = true, destOverride = { "http", "tls" }, routeOnly = true }
+		})
+	end
 	local outbounds = {}
 	local routing = nil
 	local observatory = nil
@@ -1393,7 +1400,9 @@ function gen_config(var)
 							finalRules = {{ action = "allow" }}
 						}
 					}
-					sys.call(string.format("mkdir -p %s && touch %s/%s", api.TMP_IFACE_PATH, api.TMP_IFACE_PATH, node.iface))
+					if not NO_RUN then
+						sys.call(string.format("mkdir -p %s && touch %s/%s", api.TMP_IFACE_PATH, api.TMP_IFACE_PATH, node.iface))
+					end
 				end
 			end
 			if not outbound then
@@ -1504,6 +1513,9 @@ function gen_config(var)
 							if local_socks_port then
 								table.insert(inboundTag, "socks-in")
 							end
+						end
+						if var.guard_probe_port and e["inbound"]:find("tproxy") then
+							table.insert(inboundTag, "guard-probe")
 						end
 					end
 					local domains = nil
@@ -1954,7 +1966,7 @@ function gen_config(var)
 		end
 
 		local content = flag .. node_id .. jsonc.stringify(routing.rules)
-		if api.cacheFileCompareToLogic(CACHE_TEXT_FILE, content) == false then
+		if not NO_RUN and api.cacheFileCompareToLogic(CACHE_TEXT_FILE, content) == false then
 			--clear ipset/nftset
 			if direct_ipset then
 				string.gsub(direct_ipset, '[^' .. "," .. ']+', function(w)

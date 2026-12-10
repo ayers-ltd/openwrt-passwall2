@@ -2624,3 +2624,54 @@ msgstr "注意：自动尝试提取 Clash 订阅中的节点 DNS，禁用则不�
 
 msgid "Never expires"
 msgstr "长期有效"
+
+msgid "Strict switch protection"
+msgstr "严格切换保护"
+
+msgid "Xray with fw4/nftables only. Blocks public client traffic during apply/restart and releases it only after expected exits are verified. Flow offloading must be disabled."
+msgstr "仅支持 Xray 和 fw4/nftables。应用配置或重启期间阻断受保护设备的公网业务流量，验证预期出口后才放行。必须关闭流量卸载。"
+
+msgid "Protected LAN devices"
+msgstr "受保护的 LAN 设备"
+
+msgid "Select actual Linux LAN devices (for example br-lan). Both IPv4 and IPv6 traffic on these devices is protected, including direct rules."
+msgstr "选择实际的 Linux LAN 设备（例如 br-lan）。保护这些设备的 IPv4 和 IPv6 流量，包括分流中的直连规则。"
+
+msgid "Invalid LAN device"
+msgstr "LAN 设备名称无效"
+
+msgid "Management bypass networks"
+msgstr "管理和内网放行网段"
+
+msgid "Traffic to these networks remains allowed during protection. Include this router's management addresses, local DNS and required LAN services. Configure IPv4 and IPv6 explicitly."
+msgstr "保护期间仍允许访问这些网段。请包含本路由的管理地址、本地 DNS 和必要的内网服务，并明确配置 IPv4 和 IPv6。"
+
+msgid "Expected exit probes"
+msgstr "预期出口检查"
+
+msgid "Format: instance|https://host/ip|expected-IP. Use * for every instance, or acl_default / an ACL instance name. The URL must return HTTP 200 and only the expected IP. Configure every critical shunt destination; credentials are not allowed in URLs."
+msgstr "格式：实例|https://域名/ip|预期IP。* 表示所有实例，也可填写 acl_default 或 ACL 实例名。接口必须返回 HTTP 200 和纯文本预期 IP。请覆盖关键分流目标，URL 中不要填写凭据。"
+
+msgid "Switch protection status"
+msgstr "切换保护状态"
+
+msgid "Not started"
+msgstr "尚未启动"
+
+msgid "Blocked"
+msgstr "已阻断"
+
+msgid "Unblocked"
+msgstr "未阻断"
+
+msgid "Release switch protection"
+msgstr "解除切换保护"
+
+msgid "Explicit recovery: removes protection and permits direct routing. Does not verify the proxy or disable protection for the next restart."
+msgstr "手动恢复操作：移除保护并允许正常路由和直连。此操作不验证代理，也不会关闭下次重启时的保护。"
+
+msgid "Release protection and permit direct routing"
+msgstr "解除保护并允许直连"
+
+msgid "Strict switch guard: %s"
+msgstr "严格切换保护：%s"
