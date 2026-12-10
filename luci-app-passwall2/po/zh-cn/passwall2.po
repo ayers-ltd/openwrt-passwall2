@@ -2628,8 +2628,8 @@ msgstr "长期有效"
 msgid "Strict switch protection"
 msgstr "严格切换保护"
 
-msgid "Requires fw4/nftables. Supports Xray and Sing-box, including SS-Rust/SSR downstream nodes without external plugins. Public client traffic stays blocked during apply/restart until expected exits pass verification. Flow acceleration must be disabled."
-msgstr "需要 fw4/nftables。支持 Xray、Sing-box，以及不使用外部插件的 SS-Rust/SSR 下级节点。应用配置或重启期间阻断受保护设备的公网业务流量，验证预期出口后才放行。必须关闭流量加速。"
+msgid "Blocks public traffic during configuration changes and restarts. Traffic resumes only after configuration and expected exits pass verification; failures keep protection active. Management bypass networks remain reachable. Disable flow acceleration before enabling."
+msgstr "应用配置或重启时，先阻断公网流量；配置和预期出口检查通过后才恢复，失败则保持阻断。管理豁免网段仍可访问。启用前请关闭流量加速。"
 
 msgid "Protected LAN devices"
 msgstr "受保护的 LAN 设备"
@@ -2714,3 +2714,54 @@ msgstr "流量卸载已关闭。请配置出口探测，再保存并应用严格
 
 msgid "Some acceleration is still active. Check the compatibility status before applying strict protection."
 msgstr "仍检测到流量加速，请先处理兼容检查列出的问题，再应用严格保护。"
+
+msgid "Supported node types"
+msgstr "支持的节点类型"
+
+msgid "Xray, Sing-box, SS-Rust and SSR nodes are supported after their core checks pass. External helper plugins require separate adaptation."
+msgstr "支持 Xray、Sing-box、SS-Rust 和 SSR 节点，通过对应核心预检后方可使用。外部辅助插件需要单独适配。"
+
+msgid "Checking configuration"
+msgstr "正在检查配置"
+
+msgid "Applying configuration"
+msgstr "正在应用配置"
+
+msgid "Checking expected exits"
+msgstr "正在验证预期出口"
+
+msgid "Protection failed"
+msgstr "保护检查失败"
+
+msgid "Service stopped"
+msgstr "服务已停止"
+
+msgid "Protection released"
+msgstr "保护已解除"
+
+msgid "Waiting for proxy startup"
+msgstr "等待代理启动"
+
+msgid "Checking configuration; existing service is unchanged."
+msgstr "正在检查配置，现有服务保持运行。"
+
+msgid "Traffic is blocked while applying the new configuration."
+msgstr "正在应用新配置，公网流量已临时阻断。"
+
+msgid "Checking every generated instance through its loopback SOCKS listener."
+msgstr "正在逐个验证代理实例的实际出口。"
+
+msgid "Expected exits verified; temporary blocking released."
+msgstr "预期出口验证通过，临时阻断已解除。"
+
+msgid "Service stopped; strict protection remains active."
+msgstr "代理服务已停止，严格保护继续阻断公网流量。"
+
+msgid "Service disabled; strict protection remains active."
+msgstr "代理服务已禁用，严格保护继续阻断公网流量。"
+
+msgid "Protection explicitly released; direct routing is permitted."
+msgstr "已手动解除保护，允许直连转发。"
+
+msgid "Early boot protection is active; waiting for Passwall2."
+msgstr "开机保护已生效，正在等待代理服务启动。"

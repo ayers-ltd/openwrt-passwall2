@@ -74,12 +74,19 @@ local function settings(scope_only)
 		plan.probes[#plan.probes + 1] = { flag = flag, url = url, expected = expected }
 	end
 	if #plan.probes == 0 then die("configure at least one expected-exit probe") end
-	local seen = {}
+	local seen, root_wrappers = {}, {}
 	local function add_node(id)
 		if not id or seen[id] then return end
 		local node = uci:get_all("passwall2", id)
-		if not node or node[".type"] ~= "nodes" or (node.type ~= "Xray" and node.type ~= "sing-box") then
-			die("transparent instances must use Xray or sing-box")
+		if not node or node[".type"] ~= "nodes" or
+			(node.type ~= "Xray" and node.type ~= "sing-box" and node.type ~= "SS-Rust" and node.type ~= "SSR") then
+			die("unsupported transparent proxy node type")
+		end
+		if node.type == "SS-Rust" or node.type == "SSR" then
+			local api = require "luci.passwall2.api"
+			if api.finded_com("sing-box") then root_wrappers[id] = "sing-box"
+			elseif api.finded_com("xray") then root_wrappers[id] = "Xray"
+			else die("a transparent proxy core is required for SS-Rust/SSR nodes") end
 		end
 		seen[id] = true
 		plan.nodes[#plan.nodes + 1] = id
@@ -119,6 +126,7 @@ local function settings(scope_only)
 				die("unsupported SSR cipher, protocol or obfuscation")
 			end
 			plan.companions[#plan.companions + 1] = { type = node.type, method = node.method }
+			if root_wrappers[id] then plan.core_nodes[#plan.core_nodes + 1] = { id = id, type = root_wrappers[id] } end
 			return
 		elseif node.type ~= "Xray" and node.type ~= "sing-box" then
 			die("unsupported downstream core")

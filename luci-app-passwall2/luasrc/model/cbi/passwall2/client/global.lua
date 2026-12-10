@@ -80,9 +80,15 @@ o = s:taboption("Main", Flag, "enabled", translate("Main switch"))
 o.rmempty = false
 
 o = s:taboption("Main", Flag, "switch_guard", translate("Strict switch protection"),
-	translate("Requires fw4/nftables. Supports Xray and Sing-box, including SS-Rust/SSR downstream nodes without external plugins. Public client traffic stays blocked during apply/restart until expected exits pass verification. Flow acceleration must be disabled."))
+	translate("Blocks public traffic during configuration changes and restarts. Traffic resumes only after configuration and expected exits pass verification; failures keep protection active. Management bypass networks remain reachable. Disable flow acceleration before enabling."))
 o.default = "0"
 o.rmempty = false
+
+o = s:taboption("Main", DummyValue, "switch_guard_supported", translate("Supported node types"))
+o:depends("switch_guard", "1")
+o.cfgvalue = function()
+	return translate("Xray, Sing-box, SS-Rust and SSR nodes are supported after their core checks pass. External helper plugins require separate adaptation.")
+end
 
 local function guard_acceleration()
 	return api.jsonc.parse(api.sys.exec("lua /usr/share/passwall2/switch_guard.lua acceleration 2>/dev/null")) or {}
@@ -128,8 +134,13 @@ o = s:taboption("Main", DynamicList, "switch_guard_interfaces", translate("Prote
 o:depends("switch_guard", "1")
 for _, device in ipairs(api.get_network_devices()) do o:value(device.name, device.label) end
 o.validate = function(self, value)
-	if #value <= 15 and value ~= "lo" and value:match("^[%w_.:%-]+$") then return value end
-	return nil, translate("Invalid LAN device")
+	local devices = type(value) == "table" and value or { value }
+	for _, device in ipairs(devices) do
+		if type(device) ~= "string" or #device > 15 or device == "lo" or not device:match("^[%w_.:%-]+$") then
+			return nil, translate("Invalid LAN device")
+		end
+	end
+	return value
 end
 
 o = s:taboption("Main", DynamicList, "switch_guard_bypass", translate("Management bypass networks"),
@@ -141,13 +152,19 @@ o.default = { "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16",
 o = s:taboption("Main", DynamicList, "switch_guard_probes", translate("Expected exit probes"),
 	translate("Format: instance|https://host/ip|expected-IP. Use * for every instance, or acl_default / an ACL instance name. The URL must return HTTP 200 and only the expected IP. Configure every critical shunt destination; credentials are not allowed in URLs."))
 o:depends("switch_guard", "1")
-o.placeholder = "*|https://jenkins.vnay.vn/ip|18.162.214.24"
+o.placeholder = "*|https://api.ipify.org|198.51.100.9"
 
 o = s:taboption("Main", DummyValue, "switch_guard_status", translate("Switch protection status"))
 o.cfgvalue = function()
 	local state = api.jsonc.parse(api.fs.readfile("/tmp/etc/passwall2_switch_guard/status.json") or "")
 	if type(state) ~= "table" then return translate("Not started") end
-	return string.format("%s: %s (%s)", state.phase or "", state.message or "",
+	local phases = {
+		preflight = translate("Checking configuration"), blocked = translate("Applying configuration"),
+		probing = translate("Checking expected exits"), ready = translate("Ready"),
+		failed = translate("Protection failed"), stopped = translate("Service stopped"),
+		released = translate("Protection released"), boot_wait = translate("Waiting for proxy startup")
+	}
+	return string.format("%s: %s (%s)", phases[state.phase] or state.phase or "", translate(state.message or ""),
 		state.blocked and translate("Blocked") or translate("Unblocked"))
 end
 

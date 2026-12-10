@@ -855,10 +855,13 @@ acl_node() {
 		json_add_string "LOG" "0"
 		lua $APP_PATH/helper_dnsmasq.lua restart "$(json_dump)"
 	}
-	local run_func
-	[ -n "${XRAY_BIN}" ] && run_func="run_xray"
-	[ -n "${SINGBOX_BIN}" ] && run_func="run_singbox"
+	local default_run_func
+	[ -n "${XRAY_BIN}" ] && default_run_func="run_xray"
+	[ -n "${SINGBOX_BIN}" ] && default_run_func="run_singbox"
 	for nid in $(jsonfilter -s "${ACL_JSON}" -e '$.node_order[*]'); do
+		# Helper-backed nodes use the available default core for each instance,
+		# rather than inheriting the core selected for a previous ACL instance.
+		local run_func="${default_run_func}"
 		[ ! -f ${TMP_ACL_PATH}/acl_node_${nid} ] && continue
 		local _var=$(cat ${TMP_ACL_PATH}/acl_node_${nid} 2>/dev/null)
 		eval local ${_var}

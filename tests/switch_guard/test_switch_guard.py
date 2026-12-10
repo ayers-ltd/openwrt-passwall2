@@ -87,6 +87,7 @@ package.preload["luci.sys"] = function() return {
  exec=function() return config.__flowtables or "" end
 } end
 package.preload["luci.passwall2.api"] = function() return {
+ finded_com=function(name) return name=="sing-box" and "/usr/bin/sing-box" or nil end,
  parseDNS=function(s) return s,53 end,
  get_new_port=function() error("live port allocation during preflight") end,
  set_cache_var=function() error("live cache mutation during preflight") end
@@ -151,6 +152,22 @@ class HelperTests(unittest.TestCase):
         self.input = self.path / "plan.json"
         self.input.write_text("__plan__")
 
+    def test_luci_interface_validator_accepts_dynamic_lists(self):
+        source = (ROOT/'luci-app-passwall2/luasrc/model/cbi/passwall2/client/global.lua').read_text()
+        begin = source.index('o.validate = function(self, value)', source.index('"switch_guard_interfaces"'))
+        end = source.index('\n\no = ', begin)
+        script = '''o={}; translate=function(v) return v end
+'''+source[begin:end]+'''
+for _,value in ipairs({'br-lan',{'br-lan'},{'br-lan','eth0.2'}}) do
+ assert(o.validate(nil,value)==value)
+end
+for _,value in ipairs({'lo',{'lo'},{'br-lan;bad'},{123},123}) do
+ local result,err=o.validate(nil,value)
+ assert(result==nil and err)
+end
+'''
+        subprocess.run([LUA,'-'],input=script,text=True,capture_output=True,check=True)
+
     def test_settings_and_core_scope(self):
         result = json.loads(run_helper("config", config=config()).stdout)
         self.assertEqual(result["nodes"], ["root"])
@@ -196,6 +213,16 @@ class HelperTests(unittest.TestCase):
             bad = {k: dict(v) for k, v in cfg.items()}
             bad['leaf'][key] = 'unsupported'
             self.assertNotEqual(run_helper('config', config=bad, check=False).returncode, 0)
+
+    def test_helper_nodes_as_main_use_the_runtime_default_core(self):
+        for kind in ('SS-Rust','SSR'):
+            cfg=config()
+            cfg['root']={'.name':'root','.type':'nodes','type':kind,'address':'192.168.1.252',
+                         'port':'39090','password':'fixture-only','method':'aes-256-cfb',
+                         'protocol':'auth_sha1_v4','obfs':'plain'}
+            result=json.loads(run_helper('config',config=cfg).stdout)
+            self.assertEqual(result['core_nodes'],[{'id':'root','type':'sing-box'}])
+            self.assertEqual(result['companions'][0]['type'],kind)
 
     def test_mixed_main_core_preflight_has_native_check_manifest(self):
         fixture = plan()
