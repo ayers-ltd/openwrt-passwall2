@@ -7,8 +7,8 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-passwall2
 PKG_VERSION:=26.11.3
-PKG_RELEASE:=2.switchguard1.20261210
-PKG_PO_VERSION:=$(PKG_VERSION)-switchguard1.20261210
+PKG_RELEASE:=2.switchguard2.20261210
+PKG_PO_VERSION:=$(PKG_VERSION)-switchguard2.20261210
 
 PKG_CONFIG_DEPENDS:= \
 	CONFIG_PACKAGE_$(PKG_NAME)_Iptables_Transparent_Proxy \
@@ -27,7 +27,7 @@ LUCI_PKGARCH:=all
 LUCI_DEPENDS:=+coreutils +coreutils-base64 +coreutils-nohup +coreutils-timeout +curl \
 	+ip-full +libuci-lua +lua +luci-compat +luci-lib-jsonc +lyaml +resolveip +tcping \
 	+geoview +v2ray-geoip +v2ray-geosite \
-	+unzip
+	+unzip +PACKAGE_luci-app-passwall2_INCLUDE_Switch_Guard:conntrack
 
 define Package/$(PKG_NAME)/config
 menu "Configuration"
