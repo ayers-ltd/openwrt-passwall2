@@ -69,17 +69,24 @@ guard_preflight() (
 	if [ "$1" != stop ]; then
 		lua "$GUARD_LUA" companions "$GUARD_DIR/plan.new" > "$GUARD_DIR/companion-methods" || return 1
 		if [ -s "$GUARD_DIR/companion-methods" ]; then
-			local companion method
-			companion=$(first_type sslocal)
-			[ -n "$companion" ] && [ -x "$companion" ] || {
-				guard_fail "SS-Rust executable is missing."; return 1;
-			}
-			"$companion" --help > "$GUARD_DIR/companion-help" 2>&1 || return 1
-			tr ',[]' '\n\n\n' < "$GUARD_DIR/companion-help" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' > "$GUARD_DIR/companion-ciphers"
-			while IFS= read -r method; do
-				grep -Fxq -- "$method" "$GUARD_DIR/companion-ciphers" || {
-					guard_fail "The installed SS-Rust core does not support a selected cipher."; return 1;
+			local companion kind method tab
+			tab="$(printf '\t')"
+			while IFS="$tab" read -r kind method; do
+				case "$kind" in
+					SS-Rust) companion=$(first_type sslocal) ;;
+					SSR) companion=$(first_type ssr-local) ;;
+					*) guard_fail "Unsupported companion core."; return 1 ;;
+				esac
+				[ -n "$companion" ] && [ -x "$companion" ] || {
+					guard_fail "A required companion executable is missing."; return 1;
 				}
+				if [ "$kind" = SS-Rust ]; then
+					"$companion" --help > "$GUARD_DIR/companion-help" 2>&1 || return 1
+					tr ',[]' '\n\n\n' < "$GUARD_DIR/companion-help" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' > "$GUARD_DIR/companion-ciphers"
+					grep -Fxq -- "$method" "$GUARD_DIR/companion-ciphers" || {
+						guard_fail "The installed SS-Rust core does not support a selected cipher."; return 1;
+					}
+				fi
 			done < "$GUARD_DIR/companion-methods"
 		fi
 	fi
@@ -100,20 +107,31 @@ guard_preflight() (
 	rm -rf "$GUARD_DIR/preflight"
 	mkdir -m 700 "$GUARD_DIR/preflight" || return 1
 	lua "$GUARD_LUA" preflight "$GUARD_DIR/plan.new" "$GUARD_DIR/preflight" 2>> "$GUARD_DIR/events.log" || {
-		guard_fail "Cannot generate candidate Xray configuration."; return 1;
+		guard_fail "Cannot generate candidate core configurations."; return 1;
 	}
-	core=$(first_type "$(config_n_get @global_app[0] xray_file)" xray)
-	[ -n "$core" ] && [ -x "$core" ] || {
-		guard_fail "Xray executable is missing."; return 1;
-	}
-	local file count=0
-	for file in "$GUARD_DIR"/preflight/node_*.json; do
-		[ -f "$file" ] || continue
-		"$core" run -test -c "$file" >> "$GUARD_DIR/events.log" 2>&1 || {
-			guard_fail "Xray configuration check failed; existing service is unchanged."; return 1;
+	local file kind tab count=0
+	tab="$(printf '\t')"
+	while IFS="$tab" read -r kind file; do
+		case "$file" in node_*.json) ;; *) return 1 ;; esac
+		case "$file" in */*) return 1 ;; esac
+		case "$kind" in
+			Xray) core=$(first_type "$(config_n_get @global_app[0] xray_file)" xray) ;;
+			sing-box) core=$(first_type "$(config_n_get @global_app[0] sing_box_file)" sing-box) ;;
+			*) return 1 ;;
+		esac
+		[ -n "$core" ] && [ -x "$core" ] || {
+			guard_fail "A required proxy executable is missing."; return 1;
+		}
+		if [ "$kind" = Xray ]; then
+			"$core" run -test -c "$GUARD_DIR/preflight/$file" >> "$GUARD_DIR/events.log" 2>&1
+		else
+			"$core" check -c "$GUARD_DIR/preflight/$file" >> "$GUARD_DIR/events.log" 2>&1
+		fi
+		[ "$?" = 0 ] || {
+			guard_fail "Core configuration check failed; existing service is unchanged."; return 1;
 		}
 		count=$((count + 1))
-	done
+	done < "$GUARD_DIR/preflight/checks"
 	[ "$count" -gt 0 ] || return 1
 	[ "$fingerprint" = "$(guard_fingerprint)" ] || {
 		guard_fail "Configuration changed during preflight; apply again."; return 1;

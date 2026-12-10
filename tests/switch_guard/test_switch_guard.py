@@ -55,7 +55,10 @@ package.preload["luci.jsonc"] = function() return {
 } end
 package.preload["nixio.fs"] = function() return {
  readfile = function(p) local f=io.open(p); if not f then return nil end local s=f:read("*a"); f:close(); return s end,
- access = function(p) local f=io.open(p); if f then f:close(); return true end return false end,
+ access = function(p)
+  for _,name in ipairs(config.__modules or {}) do if p=="/sys/module/"..name then return true end end
+  local f=io.open(p); if f then f:close(); return true end return false
+ end,
  rename = os.rename
 } end
 local function ip4(s)
@@ -79,6 +82,10 @@ package.preload["luci.model.uci"] = function() return { cursor=function() return
  get=function(self,p,s,k) return config[s] and config[s][k] end,
  foreach=function(self,p,t,f) for _,s in pairs(config) do if s[".type"]==t then f(s) end end end
 } end } end
+package.preload["luci.sys"] = function() return {
+ call=function() return config.__nft_failure and 1 or 0 end,
+ exec=function() return config.__flowtables or "" end
+} end
 package.preload["luci.passwall2.api"] = function() return {
  parseDNS=function(s) return s,53 end,
  get_new_port=function() error("live port allocation during preflight") end,
@@ -92,6 +99,13 @@ package.preload["luci.passwall2.util_xray"] = function() return {
   assert(api.get_new_port()>30000)
   return "__plan__"
  end
+} end
+package.preload["luci.passwall2.util_sing-box"] = function() return {
+ gen_config=function(v)
+  assert(v.no_run==true and v.guard_probe_port)
+  return "__plan__"
+ end,
+ prepare_guard_assets=function() end
 } end
 arg = {COMMAND, PATH, EXTRA}
 dofile(HELPER)
@@ -141,7 +155,7 @@ class HelperTests(unittest.TestCase):
         result = json.loads(run_helper("config", config=config()).stdout)
         self.assertEqual(result["nodes"], ["root"])
         bad = config()
-        bad["leaf"]["type"] = "sing-box"
+        bad["leaf"]["type"] = "unknown-core"
         self.assertNotEqual(run_helper("config", config=bad, check=False).returncode, 0)
 
     def test_stop_scope_does_not_require_a_valid_new_core(self):
@@ -168,7 +182,38 @@ class HelperTests(unittest.TestCase):
     def test_companion_methods_are_available_for_binary_capability_check(self):
         fixture = plan()
         fixture['companions'] = [{'type': 'SS-Rust', 'method': 'aes-256-cfb'}]
-        self.assertEqual(run_helper('companions', self.input, plan=fixture).stdout, 'aes-256-cfb\n')
+        self.assertEqual(run_helper('companions', self.input, plan=fixture).stdout, 'SS-Rust\taes-256-cfb\n')
+
+    def test_both_main_cores_and_ssr_leaves_are_validated(self):
+        cfg = config()
+        cfg['root']['type'] = 'sing-box'
+        cfg['leaf'].update(type='SSR', address='192.168.1.252', port='443', password='fixture-only',
+                           method='aes-256-cfb', protocol='auth_sha1_v4', obfs='tls1.2_ticket_auth')
+        result = json.loads(run_helper('config', config=cfg).stdout)
+        self.assertEqual(result['core_nodes'], [{'id': 'root', 'type': 'sing-box'}])
+        self.assertEqual(result['companions'][0]['type'], 'SSR')
+        for key in ('protocol', 'obfs', 'method'):
+            bad = {k: dict(v) for k, v in cfg.items()}
+            bad['leaf'][key] = 'unsupported'
+            self.assertNotEqual(run_helper('config', config=bad, check=False).returncode, 0)
+
+    def test_mixed_main_core_preflight_has_native_check_manifest(self):
+        fixture = plan()
+        fixture['core_nodes'] = [{'id': 'root', 'type': 'sing-box'}, {'id': 'leaf', 'type': 'Xray'}]
+        run_helper('preflight', self.input, self.path, plan=fixture, config=config())
+        self.assertEqual((self.path/'checks').read_text(), 'sing-box\tnode_1.json\nXray\tnode_2.json\n')
+
+    def test_acceleration_status_requires_all_checks_to_pass(self):
+        result = json.loads(run_helper('acceleration', config=config()).stdout)
+        self.assertTrue(result['compatible'])
+        for additions in [
+            {'@defaults[0]': {'flow_offloading': '1'}},
+            {'@defaults[0]': {'flow_offloading_hw': '1'}},
+            {'__modules': ['ecm']}, {'__modules': ['shortcut_fe']},
+            {'__flowtables': 'table inet fw4 { flowtable ft { } }'}, {'__nft_failure': True},
+        ]:
+            result = json.loads(run_helper('acceleration', config={**config(), **additions}).stdout)
+            self.assertFalse(result['compatible'])
 
     def test_probe_and_nft_injection_rejected(self):
         for key, value in [

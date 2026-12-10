@@ -56,6 +56,7 @@ jobs:
           mkdir -p "$PW2_TEST_TMP"
           luac5.1 -p luci-app-passwall2/root/usr/share/passwall2/switch_guard.lua \
             luci-app-passwall2/luasrc/passwall2/util_xray.lua \
+            luci-app-passwall2/luasrc/passwall2/util_sing-box.lua \
             luci-app-passwall2/luasrc/model/cbi/passwall2/client/global.lua
           busybox ash -n luci-app-passwall2/root/usr/share/passwall2/switch_guard.sh
           busybox ash -n luci-app-passwall2/root/etc/init.d/passwall2

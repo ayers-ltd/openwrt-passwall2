@@ -80,9 +80,48 @@ o = s:taboption("Main", Flag, "enabled", translate("Main switch"))
 o.rmempty = false
 
 o = s:taboption("Main", Flag, "switch_guard", translate("Strict switch protection"),
-	translate("Requires Xray with fw4/nftables; plugin-free SS-Rust downstream nodes are supported. Blocks public client traffic during apply/restart and releases it only after expected exits are verified. Flow offloading must be disabled."))
+	translate("Requires fw4/nftables. Supports Xray and Sing-box, including SS-Rust/SSR downstream nodes without external plugins. Public client traffic stays blocked during apply/restart until expected exits pass verification. Flow acceleration must be disabled."))
 o.default = "0"
 o.rmempty = false
+
+local function guard_acceleration()
+	return api.jsonc.parse(api.sys.exec("lua /usr/share/passwall2/switch_guard.lua acceleration 2>/dev/null")) or {}
+end
+
+o = s:taboption("Main", DummyValue, "switch_guard_acceleration", translate("Flow acceleration compatibility"))
+o:depends("switch_guard", "1")
+o.cfgvalue = function()
+	local state = guard_acceleration()
+	if state.compatible then return translate("Compatible: flow acceleration is disabled.") end
+	local reasons = {}
+	if state.software then reasons[#reasons + 1] = translate("Software flow offloading") end
+	if state.hardware then reasons[#reasons + 1] = translate("Hardware flow offloading") end
+	if state.flowtable then reasons[#reasons + 1] = "nftables flowtable" end
+	for _, name in ipairs(state.modules or {}) do reasons[#reasons + 1] = name end
+	if not state.inspection_ok then reasons[#reasons + 1] = translate("Cannot inspect nftables acceleration") end
+	return translate("Strict protection cannot start:") .. " " .. table.concat(reasons, ", ")
+end
+
+o = s:taboption("Main", Button, "switch_guard_disable_offload", translate("Disable flow offloading"),
+	translate("Disables software/hardware flow offloading and reloads the firewall. Active SFE/ECM modules require firmware-specific handling and are never unloaded automatically. Forwarding throughput may decrease."))
+o:depends("switch_guard", "1")
+o.inputtitle = translate("Disable offloading and recheck")
+o.inputstyle = "apply"
+o.write = function()
+	api.uci:set("firewall", "@defaults[0]", "flow_offloading", "0")
+	api.uci:set("firewall", "@defaults[0]", "flow_offloading_hw", "0")
+	if not api.uci:commit("firewall") then
+		m.message = translate("Failed to save firewall settings.")
+		return
+	end
+	if api.sys.call("/etc/init.d/firewall reload >/dev/null 2>&1") ~= 0 then
+		m.message = translate("Offloading is disabled in configuration, but firewall reload failed. Strict protection remains unavailable.")
+	elseif guard_acceleration().compatible then
+		m.message = translate("Flow offloading is disabled. Configure exit probes, then save and apply strict protection.")
+	else
+		m.message = translate("Some acceleration is still active. Check the compatibility status before applying strict protection.")
+	end
+end
 
 o = s:taboption("Main", DynamicList, "switch_guard_interfaces", translate("Protected LAN devices"),
 	translate("Select actual Linux LAN devices (for example br-lan). Both IPv4 and IPv6 traffic on these devices is protected, including direct rules."))

@@ -31,8 +31,24 @@ local function write(file, data)
 	handle:close()
 end
 
+local function acceleration()
+	local sys = require "luci.sys"
+	local state = {
+		software = uci:get("firewall", "@defaults[0]", "flow_offloading") == "1",
+		hardware = uci:get("firewall", "@defaults[0]", "flow_offloading_hw") == "1",
+		modules = {}, inspection_ok = false, flowtable = false
+	}
+	for _, name in ipairs({ "shortcut_fe", "fast_classifier", "ecm" }) do
+		if fs.access("/sys/module/" .. name) then state.modules[#state.modules + 1] = name end
+	end
+	state.inspection_ok = sys.call("nft list flowtables >/dev/null 2>&1") == 0
+	if state.inspection_ok then state.flowtable = sys.exec("nft list flowtables 2>/dev/null"):find("flowtable ", 1, true) ~= nil end
+	state.compatible = state.inspection_ok and not state.software and not state.hardware and not state.flowtable and #state.modules == 0
+	return state
+end
+
 local function settings(scope_only)
-	local plan = { interfaces = list(global.switch_guard_interfaces), bypass4 = {}, bypass6 = {}, probes = {}, nodes = {}, companions = {} }
+	local plan = { interfaces = list(global.switch_guard_interfaces), bypass4 = {}, bypass6 = {}, probes = {}, nodes = {}, core_nodes = {}, companions = {} }
 	if #plan.interfaces == 0 then die("select at least one LAN device") end
 	for _, device in ipairs(plan.interfaces) do
 		if #device > 15 or not device:match("^[%w_.:%-]+$") or device == "lo" then die("invalid LAN device") end
@@ -62,8 +78,8 @@ local function settings(scope_only)
 	local function add_node(id)
 		if not id or seen[id] then return end
 		local node = uci:get_all("passwall2", id)
-		if not node or node[".type"] ~= "nodes" or node.type ~= "Xray" then
-			die("this version supports Xray nodes only")
+		if not node or node[".type"] ~= "nodes" or (node.type ~= "Xray" and node.type ~= "sing-box") then
+			die("transparent instances must use Xray or sing-box")
 		end
 		seen[id] = true
 		plan.nodes[#plan.nodes + 1] = id
@@ -76,28 +92,38 @@ local function settings(scope_only)
 			end
 		end)
 	end
-	if #plan.nodes == 0 then die("no active Xray instance") end
-	-- SS-Rust leaves are permitted only without plugins. Check their fields and
-	-- installed cipher support before arming; release still requires end-to-end
-	-- exit probes through the real Xray -> SS-Rust chain. Other cores are refused.
+	if #plan.nodes == 0 then die("no active transparent proxy instance") end
+	-- All four node core types offered by Passwall2 are checked. Helper-backed
+	-- SS-Rust/SSR leaves still require end-to-end probes before traffic is released.
 	local checked = {}
+	local function one_of(value, allowed)
+		for item in allowed:gmatch("%S+") do if value == item then return true end end
+		return false
+	end
 	local function walk(id)
 		if checked[id] then return end
 		checked[id] = true
 		local node = uci:get_all("passwall2", id)
-		if node.type == "SS-Rust" then
+		if node.type == "SS-Rust" or node.type == "SSR" then
 			if not node.address or node.address == "" or node.address:find("[%s%c]") or
 				not dt.port(node.port) or tonumber(node.port) < 1 or
 				not node.password or node.password == "" or
 				not node.method or not node.method:match("^[%w%-]+$") or
 				(node.plugin and node.plugin ~= "" and node.plugin ~= "none") then
-				die("SS-Rust leaves require valid server settings and no plugin")
+				die("SS-Rust/SSR leaves require valid server settings and no external plugin")
 			end
-			plan.companions[#plan.companions + 1] = { type = "SS-Rust", method = node.method }
+			if node.type == "SSR" and (not one_of(node.method,
+				"none table rc2-cfb rc4 rc4-md5 rc4-md5-6 aes-128-cfb aes-192-cfb aes-256-cfb aes-128-ctr aes-192-ctr aes-256-ctr bf-cfb camellia-128-cfb camellia-192-cfb camellia-256-cfb cast5-cfb des-cfb idea-cfb seed-cfb salsa20 chacha20 chacha20-ietf") or
+				not one_of(node.protocol, "origin verify_simple verify_deflate verify_sha1 auth_simple auth_sha1 auth_sha1_v2 auth_sha1_v4 auth_aes128_md5 auth_aes128_sha1 auth_chain_a auth_chain_b auth_chain_c auth_chain_d auth_chain_e auth_chain_f") or
+				not one_of(node.obfs, "plain http_simple http_post random_head tls_simple tls1.0_session_auth tls1.2_ticket_auth")) then
+				die("unsupported SSR cipher, protocol or obfuscation")
+			end
+			plan.companions[#plan.companions + 1] = { type = node.type, method = node.method }
 			return
-		elseif node.type ~= "Xray" then
-			die("only Xray and plugin-free SS-Rust leaves are supported")
+		elseif node.type ~= "Xray" and node.type ~= "sing-box" then
+			die("unsupported downstream core")
 		end
+		plan.core_nodes[#plan.core_nodes + 1] = { id = id, type = node.type }
 		for key, value in pairs(node) do
 			if key:sub(1, 1) ~= "." then
 				for _, candidate in ipairs(list(value)) do
@@ -225,9 +251,21 @@ local function preflight(plan, dir)
 	api.set_cache_var = function() end
 	local saved_arg = arg
 	arg = {}
-	local core = require "luci.passwall2.util_xray"
+	local xray = require "luci.passwall2.util_xray"
+	local singbox
+	for _, node in ipairs(plan.core_nodes or {}) do
+		if node.type == "sing-box" then singbox = require "luci.passwall2.util_sing-box"; break end
+	end
 	arg = saved_arg
-	for index, id in ipairs(plan.nodes) do
+	local nodes = plan.core_nodes
+	if not nodes then
+		nodes = {}
+		for _, id in ipairs(plan.nodes) do nodes[#nodes + 1] = { id = id, type = "Xray" } end
+	end
+	local checks = {}
+	for index, node in ipairs(nodes) do
+		local id = node.id
+		local core = node.type == "sing-box" and singbox or xray
 		local dns, dns_port = api.parseDNS(global.remote_dns or "1.1.1.1:53")
 		local direct, direct_port = api.parseDNS(global.direct_dns or "223.5.5.5")
 		local config = core.gen_config({
@@ -235,16 +273,19 @@ local function preflight(plan, dir)
 			redir_port = 29000 + index, tcp_proxy_way = uci:get("passwall2", "@global_forwarding[0]", "tcp_proxy_way") or "redirect",
 			guard_probe_port = 26000 + index,
 			local_socks_address = "127.0.0.1", local_socks_port = 28000 + index,
-			dns_listen_port = 27000 + index, loglevel = "none",
+			dns_listen_port = 27000 + index, loglevel = node.type == "sing-box" and "warn" or "none",
 			direct_dns_udp_server = direct, direct_dns_udp_port = direct_port,
 			direct_dns_query_strategy = global.direct_dns_query_strategy or "UseIP",
 			remote_dns_tcp_server = dns, remote_dns_tcp_port = dns_port,
 			remote_dns_query_strategy = global.remote_dns_query_strategy or "UseIPv4",
 			remote_dns_fake = global.remote_fakedns or "0", dns_cache = "1"
 		})
-		if not config or not json.parse(config) then die("Xray preflight generation failed") end
+		if not config or not json.parse(config) then die("Core preflight generation failed") end
 		write(dir .. "/node_" .. index .. ".json", config)
+		if node.type == "sing-box" then core.prepare_guard_assets() end
+		checks[#checks + 1] = node.type .. "\tnode_" .. index .. ".json"
 	end
+	write(dir .. "/checks", table.concat(checks, "\n") .. "\n")
 end
 
 local function probes(plan, manifest)
@@ -260,13 +301,15 @@ local function probes(plan, manifest)
 				found, used[index] = true, true
 			end
 		end
-		if not found then die("missing probe for Xray instance " .. flag) end
+		if not found then die("missing probe for proxy instance " .. flag) end
 	end
-	for _, node in ipairs(plan.nodes) do if not roots[node] then die("missing Xray instance") end end
+	for _, node in ipairs(plan.nodes) do if not roots[node] then die("missing proxy instance") end end
 	for index in ipairs(plan.probes) do if not used[index] then die("probe does not match an active instance") end end
 end
 
-if command == "enabled" then
+if command == "acceleration" then
+	io.write(json.stringify(acceleration()))
+elseif command == "enabled" then
 	os.exit(global.switch_guard == "1" and 0 or 1)
 elseif command == "config" then
 	io.write(json.stringify(settings(path == "scope")))
@@ -275,7 +318,7 @@ elseif command == "render" then
 elseif command == "interfaces" then
 	for _, device in ipairs(read_json(path).interfaces) do print(device) end
 elseif command == "companions" then
-	for _, node in ipairs(read_json(path).companions or {}) do print(node.method) end
+	for _, node in ipairs(read_json(path).companions or {}) do print(node.type .. "\t" .. node.method) end
 elseif command == "snapshot" then
 	snapshot(path)
 elseif command == "preflight" then

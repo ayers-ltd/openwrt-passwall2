@@ -2628,8 +2628,8 @@ msgstr "长期有效"
 msgid "Strict switch protection"
 msgstr "严格切换保护"
 
-msgid "Requires Xray with fw4/nftables; plugin-free SS-Rust downstream nodes are supported. Blocks public client traffic during apply/restart and releases it only after expected exits are verified. Flow offloading must be disabled."
-msgstr "需要 Xray 和 fw4/nftables，支持不使用插件的 SS-Rust 下级节点。应用配置或重启期间阻断受保护设备的公网业务流量，验证预期出口后才放行。必须关闭流量卸载。"
+msgid "Requires fw4/nftables. Supports Xray and Sing-box, including SS-Rust/SSR downstream nodes without external plugins. Public client traffic stays blocked during apply/restart until expected exits pass verification. Flow acceleration must be disabled."
+msgstr "需要 fw4/nftables。支持 Xray、Sing-box，以及不使用外部插件的 SS-Rust/SSR 下级节点。应用配置或重启期间阻断受保护设备的公网业务流量，验证预期出口后才放行。必须关闭流量加速。"
 
 msgid "Protected LAN devices"
 msgstr "受保护的 LAN 设备"
@@ -2675,3 +2675,42 @@ msgstr "解除保护并允许直连"
 
 msgid "Strict switch guard: %s"
 msgstr "严格切换保护：%s"
+
+msgid "Flow acceleration compatibility"
+msgstr "流量加速兼容检查"
+
+msgid "Compatible: flow acceleration is disabled."
+msgstr "兼容检查通过：流量加速已关闭。"
+
+msgid "Software flow offloading"
+msgstr "软件流量卸载"
+
+msgid "Hardware flow offloading"
+msgstr "硬件流量卸载"
+
+msgid "Cannot inspect nftables acceleration"
+msgstr "无法检查 nftables 加速状态"
+
+msgid "Strict protection cannot start:"
+msgstr "严格保护暂时无法启动："
+
+msgid "Disable flow offloading"
+msgstr "关闭流量卸载"
+
+msgid "Disables software/hardware flow offloading and reloads the firewall. Active SFE/ECM modules require firmware-specific handling and are never unloaded automatically. Forwarding throughput may decrease."
+msgstr "关闭软件和硬件流量卸载并重载防火墙。正在运行的 SFE/ECM 模块需要按固件处理，不会自动卸载。关闭后转发吞吐量可能下降。"
+
+msgid "Disable offloading and recheck"
+msgstr "一键关闭卸载并重新检查"
+
+msgid "Failed to save firewall settings."
+msgstr "保存防火墙配置失败。"
+
+msgid "Offloading is disabled in configuration, but firewall reload failed. Strict protection remains unavailable."
+msgstr "配置中已关闭流量卸载，但防火墙重载失败，严格保护仍不可用。"
+
+msgid "Flow offloading is disabled. Configure exit probes, then save and apply strict protection."
+msgstr "流量卸载已关闭。请配置出口探测，再保存并应用严格保护。"
+
+msgid "Some acceleration is still active. Check the compatibility status before applying strict protection."
+msgstr "仍检测到流量加速，请先处理兼容检查列出的问题，再应用严格保护。"

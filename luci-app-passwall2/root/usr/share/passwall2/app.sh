@@ -216,6 +216,7 @@ run_singbox() {
 	local flag node redir_port socks_address socks_port socks_username socks_password http_address http_port http_username http_password
 	local dns_listen_port direct_dns_query_strategy remote_dns_protocol remote_dns_udp_server remote_dns_udp_port remote_dns_tcp_server remote_dns_tcp_port remote_dns_doh remote_dns_client_ip remote_dns_detour remote_fakedns remote_dns_query_strategy remote_rewrite_ttl dns_cache
 	local loglevel log_file config_file
+	local guard_probe_port
 	eval_set_val $@
 	local type=$(echo $(config_n_get $node type) | tr 'A-Z' 'a-z')
 	[ -z "$type" ] && return 1
@@ -226,6 +227,11 @@ run_singbox() {
 
 	json_init
 	json_add_string "tags" "${singbox_tag}"
+	if [ "$PW2_SWITCH_GUARD" = "1" ] && [ -n "$redir_port" ]; then
+		guard_probe_port=$(get_new_port auto tcp)
+		[ -n "$guard_probe_port" ] || return 1
+		json_add_string "guard_probe_port" "$guard_probe_port"
+	fi
 
 	if [ "$log_file" = "/dev/null" ]; then
 		json_add_string "log" "0"
@@ -358,6 +364,9 @@ run_singbox() {
 	$SINGBOX_BIN check -c "$config_file" > $test_log_file 2>&1; local status=$?
 	if [ "${status}" == 0 ]; then
 		ln_run ${QUEUE_RUN} "$SINGBOX_BIN" "sing-box" "${log_file}" run -c "$config_file"
+		if [ -n "$guard_probe_port" ]; then
+			printf '%s\t%s\t%s\n' "$flag" "$node" "$guard_probe_port" >> /tmp/etc/passwall2_switch_guard/instances
+		fi
 		[ -n "${log_out}" ] && log 2 ${log_out}
 		unset log_out
 	else

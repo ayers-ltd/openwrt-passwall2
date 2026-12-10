@@ -1248,6 +1248,12 @@ function gen_config(var)
 	local dns_domain_rules = {}
 	local dns = {}
 	local inbounds = {}
+	if var.guard_probe_port then
+		table.insert(inbounds, {
+			type = "socks", tag = "guard-probe", listen = "127.0.0.1",
+			listen_port = tonumber(var.guard_probe_port)
+		})
+	end
 	local outbounds = {}
 	local rule_set_table = {}
 	local COMMON = {}
@@ -1259,6 +1265,9 @@ function gen_config(var)
 	local route = {
 		rules = {}
 	}
+	if var.guard_probe_port then
+		table.insert(route.rules, { action = "sniff", inbound = "guard-probe" })
+	end
 
 	local experimental = nil
 
@@ -1728,6 +1737,9 @@ function gen_config(var)
 							if local_socks_port then
 								table.insert(inboundTag, "socks-in")
 							end
+						end
+						if var.guard_probe_port and e["inbound"]:find("tproxy") then
+							table.insert(inboundTag, "guard-probe")
 						end
 					end
 
@@ -2264,7 +2276,7 @@ function gen_config(var)
 		})
 
 		local content = flag .. node_id .. jsonc.stringify(route.rules)
-		if api.cacheFileCompareToLogic(CACHE_TEXT_FILE, content) == false then
+		if not NO_RUN and api.cacheFileCompareToLogic(CACHE_TEXT_FILE, content) == false then
 			--clear ipset/nftset
 			if direct_ipset then
 				string.gsub(direct_ipset, '[^' .. "," .. ']+', function(w)
@@ -2484,6 +2496,12 @@ end
 _G.gen_config = gen_config
 _G.gen_proto_config = gen_proto_config
 _G.geo_convert_srs = geo_convert_srs
+
+-- Strict preflight redirects CACHE_PATH to its private directory. Convert only
+-- candidate geo assets there, without starting clients or touching live sets.
+function prepare_guard_assets()
+	convert_geofile()
+end
 
 if arg[1] then
 	local func =_G[arg[1]]
