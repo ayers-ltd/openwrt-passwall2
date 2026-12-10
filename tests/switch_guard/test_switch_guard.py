@@ -152,6 +152,24 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(run_helper("config", "scope", config=stopped).returncode, 0)
         self.assertNotEqual(run_helper("config", config=stopped, check=False).returncode, 0)
 
+    def test_ss_rust_leaf_requires_complete_settings_without_plugin(self):
+        cfg = config()
+        cfg['leaf'].update(type='SS-Rust', address='192.168.1.252', port='39081',
+                           method='aes-256-cfb', password='fixture-only', plugin='none')
+        result = json.loads(run_helper('config', config=cfg).stdout)
+        self.assertEqual(result['companions'], [{'type': 'SS-Rust', 'method': 'aes-256-cfb'}])
+        for key, value in [('plugin', 'v2ray-plugin'), ('password', ''), ('port', '0'),
+                           ('port', '65536'), ('address', ''), ('method', 'aes;echo')]:
+            with self.subTest(key=key, value=value):
+                bad = {k: dict(v) for k, v in cfg.items()}
+                bad['leaf'][key] = value
+                self.assertNotEqual(run_helper('config', config=bad, check=False).returncode, 0)
+
+    def test_companion_methods_are_available_for_binary_capability_check(self):
+        fixture = plan()
+        fixture['companions'] = [{'type': 'SS-Rust', 'method': 'aes-256-cfb'}]
+        self.assertEqual(run_helper('companions', self.input, plan=fixture).stdout, 'aes-256-cfb\n')
+
     def test_probe_and_nft_injection_rejected(self):
         for key, value in [
             ("switch_guard_interfaces", ['br-lan"; delete table inet fw4']),

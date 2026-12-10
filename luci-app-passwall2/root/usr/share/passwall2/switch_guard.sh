@@ -66,6 +66,23 @@ guard_preflight() (
 	lua "$GUARD_LUA" config "$scope" > "$GUARD_DIR/plan.new" 2>> "$GUARD_DIR/events.log" || {
 		guard_fail "Invalid guard settings or unsupported core; see private log."; return 1;
 	}
+	if [ "$1" != stop ]; then
+		lua "$GUARD_LUA" companions "$GUARD_DIR/plan.new" > "$GUARD_DIR/companion-methods" || return 1
+		if [ -s "$GUARD_DIR/companion-methods" ]; then
+			local companion method
+			companion=$(first_type sslocal)
+			[ -n "$companion" ] && [ -x "$companion" ] || {
+				guard_fail "SS-Rust executable is missing."; return 1;
+			}
+			"$companion" --help > "$GUARD_DIR/companion-help" 2>&1 || return 1
+			tr ',[]' '\n\n\n' < "$GUARD_DIR/companion-help" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' > "$GUARD_DIR/companion-ciphers"
+			while IFS= read -r method; do
+				grep -Fxq -- "$method" "$GUARD_DIR/companion-ciphers" || {
+					guard_fail "The installed SS-Rust core does not support a selected cipher."; return 1;
+				}
+			done < "$GUARD_DIR/companion-methods"
+		fi
+	fi
 	lua "$GUARD_LUA" interfaces "$GUARD_DIR/plan.new" > "$GUARD_DIR/interfaces.new" || return 1
 	while IFS= read -r device; do
 		[ "$1" = stop ] || ip link show dev "$device" >/dev/null 2>&1 || {

@@ -32,7 +32,7 @@ local function write(file, data)
 end
 
 local function settings(scope_only)
-	local plan = { interfaces = list(global.switch_guard_interfaces), bypass4 = {}, bypass6 = {}, probes = {}, nodes = {} }
+	local plan = { interfaces = list(global.switch_guard_interfaces), bypass4 = {}, bypass6 = {}, probes = {}, nodes = {}, companions = {} }
 	if #plan.interfaces == 0 then die("select at least one LAN device") end
 	for _, device in ipairs(plan.interfaces) do
 		if #device > 15 or not device:match("^[%w_.:%-]+$") or device == "lo" then die("invalid LAN device") end
@@ -77,13 +77,27 @@ local function settings(scope_only)
 		end)
 	end
 	if #plan.nodes == 0 then die("no active Xray instance") end
-	-- Reject mixed-core dependencies instead of pretending they were preflighted.
+	-- SS-Rust leaves are permitted only without plugins. Check their fields and
+	-- installed cipher support before arming; release still requires end-to-end
+	-- exit probes through the real Xray -> SS-Rust chain. Other cores are refused.
 	local checked = {}
 	local function walk(id)
 		if checked[id] then return end
 		checked[id] = true
 		local node = uci:get_all("passwall2", id)
-		if node.type ~= "Xray" then die("mixed-core nodes are not supported") end
+		if node.type == "SS-Rust" then
+			if not node.address or node.address == "" or node.address:find("[%s%c]") or
+				not dt.port(node.port) or tonumber(node.port) < 1 or
+				not node.password or node.password == "" or
+				not node.method or not node.method:match("^[%w%-]+$") or
+				(node.plugin and node.plugin ~= "" and node.plugin ~= "none") then
+				die("SS-Rust leaves require valid server settings and no plugin")
+			end
+			plan.companions[#plan.companions + 1] = { type = "SS-Rust", method = node.method }
+			return
+		elseif node.type ~= "Xray" then
+			die("only Xray and plugin-free SS-Rust leaves are supported")
+		end
 		for key, value in pairs(node) do
 			if key:sub(1, 1) ~= "." then
 				for _, candidate in ipairs(list(value)) do
@@ -260,6 +274,8 @@ elseif command == "render" then
 	render(read_json(path))
 elseif command == "interfaces" then
 	for _, device in ipairs(read_json(path).interfaces) do print(device) end
+elseif command == "companions" then
+	for _, node in ipairs(read_json(path).companions or {}) do print(node.method) end
 elseif command == "snapshot" then
 	snapshot(path)
 elseif command == "preflight" then

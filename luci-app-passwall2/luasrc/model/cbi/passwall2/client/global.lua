@@ -80,7 +80,7 @@ o = s:taboption("Main", Flag, "enabled", translate("Main switch"))
 o.rmempty = false
 
 o = s:taboption("Main", Flag, "switch_guard", translate("Strict switch protection"),
-	translate("Xray with fw4/nftables only. Blocks public client traffic during apply/restart and releases it only after expected exits are verified. Flow offloading must be disabled."))
+	translate("Requires Xray with fw4/nftables; plugin-free SS-Rust downstream nodes are supported. Blocks public client traffic during apply/restart and releases it only after expected exits are verified. Flow offloading must be disabled."))
 o.default = "0"
 o.rmempty = false
 

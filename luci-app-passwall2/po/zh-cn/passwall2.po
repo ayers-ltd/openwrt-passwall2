@@ -2628,8 +2628,8 @@ msgstr "长期有效"
 msgid "Strict switch protection"
 msgstr "严格切换保护"
 
-msgid "Xray with fw4/nftables only. Blocks public client traffic during apply/restart and releases it only after expected exits are verified. Flow offloading must be disabled."
-msgstr "仅支持 Xray 和 fw4/nftables。应用配置或重启期间阻断受保护设备的公网业务流量，验证预期出口后才放行。必须关闭流量卸载。"
+msgid "Requires Xray with fw4/nftables; plugin-free SS-Rust downstream nodes are supported. Blocks public client traffic during apply/restart and releases it only after expected exits are verified. Flow offloading must be disabled."
+msgstr "需要 Xray 和 fw4/nftables，支持不使用插件的 SS-Rust 下级节点。应用配置或重启期间阻断受保护设备的公网业务流量，验证预期出口后才放行。必须关闭流量卸载。"
 
 msgid "Protected LAN devices"
 msgstr "受保护的 LAN 设备"
