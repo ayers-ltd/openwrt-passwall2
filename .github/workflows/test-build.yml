@@ -21,13 +21,13 @@ concurrency:
 
 jobs:
   sdk-build:
-    name: OpenWrt 24.10.4 / x86_64 / IPK
+    name: OpenWrt 24.10.8 / x86_64 / IPK
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      SDK_BASE_URL: https://downloads.openwrt.org/releases/24.10.4/targets/x86/64
-      SDK_ARCHIVE: openwrt-sdk-24.10.4-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst
-      SDK_SHA256: 229e871f734a2cee5ce3ad6a3e98d3836b0899bfdeaea4d9c2c5cc7b1fce1407
+      SDK_BASE_URL: https://downloads.openwrt.org/releases/24.10.8/targets/x86/64
+      SDK_ARCHIVE: openwrt-sdk-24.10.8-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst
+      SDK_SHA256: ac4a0405d2eea821b06f93c14ba13ffa90ad0457648903df7dde02570027ab21
       GOLANG_FEED_COMMIT: d476ff893f1aa18cc8b2833bc896048ae05fd7e7
     defaults:
       run:

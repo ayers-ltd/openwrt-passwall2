@@ -19,7 +19,7 @@
 ## GitHub Actions 测试编译
 
 - 默认使用 `.github/workflows/test-build.yml`（名称 `Test build`）。相关源码或此 workflow 的 main 分支推送、PR 会自动触发，也支持手动触发。
-- 流程使用 Ubuntu 24.04 与官方 OpenWrt 24.10.4 x86_64 SDK，通过固定 SHA256 校验 SDK，并将 checkout 的代码复制到 SDK 内构建，确保验证实际提交或 PR 合并结果。
+- 流程使用 Ubuntu 24.04 与官方 OpenWrt 24.10.8 x86_64 SDK，通过固定 SHA256 校验 SDK，并将 checkout 的代码复制到 SDK 内构建，确保验证实际提交或 PR 合并结果。
 - 此流程只测试 LuCI 软件包及中文语言包的 IPK 打包；不构建完整固件、不保证代理核心已编译，不覆盖 APK、其他架构或路由器运行效果。
 - 产物在 Actions artifacts 中保留 7 天，包含 IPK、构建日志、最终 `.config`、源码提交和 feed 版本。失败时优先查看失败 step、`build.log` 与配置；环境初始化失败时可能没有完整产物。
 - SDK 固定版本，但附加 PassWall 依赖 feed 跟踪 main，存在上游依赖变化；排查时记录 artifact 中的 feed 提交。
