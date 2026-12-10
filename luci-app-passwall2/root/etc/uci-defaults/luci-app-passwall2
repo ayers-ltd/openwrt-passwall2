@@ -22,11 +22,11 @@ uci -q batch <<-EOF
 	commit uhttpd
 EOF
 
-if [ -x "/sbin/fw3" ]; then
-	uci -q set firewall.passwall2.reload='1'
-else
+if command -v fw4 >/dev/null 2>&1; then
 	uci -q delete firewall.passwall2.reload
 	uci -q delete firewall.passwall2.fw4_compatible
+elif [ -x "/sbin/fw3" ]; then
+	uci -q set firewall.passwall2.reload='1'
 fi
 uci commit firewall
 
