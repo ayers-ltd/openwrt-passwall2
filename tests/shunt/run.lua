@@ -121,4 +121,15 @@ test("unsupported legacy ciphers fail before any configuration change", function
 	assert(not pcall(migrate.legacy_shunts, u, {}))
 	equal(u.data, f)
 end)
+test("migrate the native Shadowsocks method field without replacing a newer selection", function()
+	local f = fixture()
+	f.japan = { [".name"] = "japan", [".type"] = "nodes", type = "Xray", protocol = "shadowsocks", method = "chacha20-ietf-poly1305" }
+	local u = cursor(f)
+	migrate.legacy_shunts(u, { ["aes-256-cfb"] = true })
+	assert(u.data.japan.ss_method == "chacha20-ietf-poly1305" and u.data.japan.method == nil)
+	f.japan.ss_method = "aes-256-gcm"
+	u = cursor(f)
+	migrate.legacy_shunts(u, { ["aes-256-cfb"] = true })
+	assert(u.data.japan.ss_method == "aes-256-gcm")
+end)
 print(string.format("%d tests passed", count))

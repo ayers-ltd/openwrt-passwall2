@@ -28,6 +28,10 @@ function legacy_shunts(uci, ss_rust_methods)
 	end
 	for _, node in ipairs(nodes) do
 		local id = node[".name"]
+		if (node.type == "Xray" or node.type == "sing-box") and node.protocol == "shadowsocks" and node.method then
+			if not node.ss_method then set(id, "ss_method", node.method) end
+			delete(id, "method")
+		end
 		if node.type == "SS" then
 			set(id, "type", "SS-Rust")
 			if node.plugin and node.plugin ~= "" and node.plugin ~= "none" then
