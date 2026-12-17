@@ -6,10 +6,12 @@ on:
     paths:
       - 'luci-app-passwall2/**'
       - '.github/workflows/test-build.yml'
+      - 'tests/shunt/**'
   pull_request:
     paths:
       - 'luci-app-passwall2/**'
       - '.github/workflows/test-build.yml'
+      - 'tests/shunt/**'
   workflow_dispatch:
 
 permissions:
@@ -37,6 +39,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Test rule preproxy and legacy migration
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.1
+          lua5.1 tests/shunt/run.lua "$GITHUB_WORKSPACE"
+          find luci-app-passwall2/luasrc luci-app-passwall2/root -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
 
       - name: Install SDK build dependencies
         run: |

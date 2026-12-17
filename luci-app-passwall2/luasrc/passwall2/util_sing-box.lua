@@ -1,5 +1,6 @@
 module("luci.passwall2.util_sing-box", package.seeall)
 local api = require "luci.passwall2.api"
+local shunt = require "luci.passwall2.shunt"
 local sys = api.sys
 local jsonc = api.jsonc
 local fs = api.fs
@@ -1724,6 +1725,26 @@ function gen_config(var)
 						record_fragment = singbox_settings.record_fragment == "1",
 					}
 					local preproxy_node_id = node[rule_name .. "_proxy_tag"]
+					if preproxy_node_id == "_default" then
+						local mode, value = shunt.default_preproxy(node, rule_name, _node_id,
+							COMMON.default_outbound_tag, outbounds)
+						if mode == "reuse" then return value end
+						if mode == "direct" then
+							return gen_outbound_get_tag(flag, _node_id, rule_name, proxy_table)
+						end
+						local landing = get_node_by_id(_node_id)
+						assert(landing and not (landing.protocol or ""):find("^_"),
+							"A pre-proxy requires a normal landing node")
+						local outbound = api.clone(value)
+						outbound.tag = "preproxy_" .. rule_name
+						local tag, extra = set_outbound_detour({
+							[".name"] = outbound.tag,
+							chain_proxy = "2", to_node = _node_id
+						}, outbound, outbounds)
+						table.insert(outbounds, outbound)
+						if extra then table.insert(outbounds, extra) end
+						return tag
+					end
 					if preproxy_node_id == _node_id then preproxy_node_id = nil end
 					if preproxy_node_id then
 						proxy_table.chain_proxy = "2"

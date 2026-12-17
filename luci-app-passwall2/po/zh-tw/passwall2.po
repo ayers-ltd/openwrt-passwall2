@@ -2666,3 +2666,9 @@ msgstr "注意：自動嘗試擷取 Clash 訂閱中的節點 DNS，停用則不�
 
 msgid "Never expires"
 msgstr "長期有效"
+
+msgid "Default egress (follow automatically)"
+msgstr "預設出口（自動跟隨）"
+
+msgid "The default rule cannot use itself as a pre-proxy."
+msgstr "預設規則不能將自身作為前置代理。"

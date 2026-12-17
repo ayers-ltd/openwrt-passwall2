@@ -230,8 +230,15 @@ proxy_tag_node = s2:option(ListValue, "_proxy_tag", string.format('<a style="col
 	translate("Set the node to be used as a pre-proxy.") .. "\n" .. translate("Each rule has a separate switch that controls whether this rule uses the pre-proxy or not."),
 	translate("Preproxy")))
 proxy_tag_node.template = m:template_path("/cbi/nodes_listvalue")
-proxy_tag_node.group = {""}
+proxy_tag_node.group = {"", ""}
 proxy_tag_node:value("", translate("Close (Not use)"))
+proxy_tag_node:value("_default", translate("Default egress (follow automatically)"))
+proxy_tag_node.validate = function(self, value, section)
+	if value == "_default" and shunt_rules[section].id == ".default" then
+		return nil, translate("The default rule cannot use itself as a pre-proxy.")
+	end
+	return value
+end
 proxy_tag_node.cfgvalue = function(self, section)
 	return m:get(current_node_id, shunt_rules[section]["_proxy_tag_option"])
 end

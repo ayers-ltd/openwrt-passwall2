@@ -2660,3 +2660,9 @@ msgstr "注意：自动尝试提取 Clash 订阅中的节点 DNS，禁用则不�
 
 msgid "Never expires"
 msgstr "长期有效"
+
+msgid "Default egress (follow automatically)"
+msgstr "默认出口（自动跟随）"
+
+msgid "The default rule cannot use itself as a pre-proxy."
+msgstr "默认规则不能将自身作为前置代理。"
