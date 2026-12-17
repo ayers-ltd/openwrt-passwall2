@@ -112,6 +112,9 @@ msgstr "گره Socks"
 msgid "Current Node"
 msgstr "گره فعلی"
 
+msgid "Port Status"
+msgstr "وضعیت پورت‌ها"
+
 msgid "Listen Port"
 msgstr "پورت شنود"
 
@@ -438,6 +441,12 @@ msgstr "تعداد گره‌های ترجیحی"
 msgid "The load balancer selects the optimal number of nodes, and traffic is randomly distributed among them."
 msgstr "توزیع‌کننده بار تعداد بهینه‌ای از گره‌ها را انتخاب می‌کند و ترافیک به طور تصادفی بین آن‌ها توزیع می‌شود."
 
+msgid "Maximum RTT (second)"
+msgstr "حداکثر RTT (ثانیه)"
+
+msgid "The maximum acceptable RTT duration for speed tests."
+msgstr "حداکثر مدت‌زمان قابل‌قبول RTT برای آزمون سرعت."
+
 msgid "Failure Tolerance (%)"
 msgstr "تحمل شکست (%)"
 
@@ -513,6 +522,9 @@ msgstr "ساخت لینک اشتراک‌گذاری"
 
 msgid "Generate QRCode"
 msgstr "تولید کد QR"
+
+msgid "Share URL is too long to generate a QR code."
+msgstr "لینک اشتراک‌گذاری برای تولید کد QR بیش از حد طولانی است."
 
 msgid "Export Config File"
 msgstr "خروجی فایل پیکربندی"
@@ -603,6 +615,9 @@ msgstr "پنجره دریافت اتصال QUIC"
 
 msgid "QUIC concurrent bidirectional streams"
 msgstr "جریان‌های دوطرفه همزمان QUIC"
+
+msgid "Keep Alive"
+msgstr "زنده نگه داشتن اتصال"
 
 msgid "QUIC KeepAlive interval"
 msgstr "فاصله QUIC KeepAlive"
@@ -762,6 +777,18 @@ msgstr "لیست آی‌پی‌های مستقیم"
 
 msgid "These had been joined ip addresses will connect directly (not entering the core)."
 msgstr "این آدرس‌های IP که به هم متصل شده‌اند، مستقیماً متصل می‌شوند (و وارد هسته نمی‌شوند)."
+
+msgid "Direct User"
+msgstr "کاربر مستقیم"
+
+msgid "The specified users will connect directly (not entering the core)."
+msgstr "کاربران مشخص‌شده به‌طور مستقیم متصل خواهند شد (بدون ورود به هسته)."
+
+msgid "Direct Group"
+msgstr "گروه دایرکت"
+
+msgid "The specified groups will connect directly (not entering the core)."
+msgstr "آدرس‌های IP گروه‌های مشخص‌شده به‌صورت مستقیم متصل خواهند شد (بدون ورود به هسته)."
 
 msgid "Sniffing"
 msgstr "شنود (Sniffing)"
@@ -1369,6 +1396,9 @@ msgstr "زمانی استفاده می‌شود که لینک گره شامل ا
 msgid "%s Node Use Type"
 msgstr "نوع استفاده گره %s"
 
+msgid "Other"
+msgstr "سایر"
+
 msgid "UDP relay mode"
 msgstr "حالت بازپخش UDP"
 
@@ -1573,8 +1603,11 @@ msgstr "انتقال فایل جدید به مسیر امکان‌پذیر نی�
 msgid "An XHttpObject in JSON format, used for sharing."
 msgstr "یک XHttpObject در فرمت JSON، برای اشتراک‌گذاری استفاده می‌شود."
 
-msgid "Enable Mux.Cool"
-msgstr "فعال‌سازی Mux.Cool"
+msgid "Multiplex"
+msgstr "چندگانه‌سازی"
+
+msgid "Mux protocol"
+msgstr "پروتکل چندگانه‌سازی"
 
 msgid "Mux concurrency"
 msgstr "همزمانی Mux"
@@ -1584,12 +1617,6 @@ msgstr "همزمانی XUDP Mux"
 
 msgid "Padding"
 msgstr "پدینگ (Padding)"
-
-msgid "Enable early data"
-msgstr "فعال‌سازی داده‌های اولیه (Early Data)"
-
-msgid "Early data length"
-msgstr "طول داده‌های اولیه"
 
 msgid "Early data header name"
 msgstr "نام هدر داده‌های اولیه"
@@ -2510,6 +2537,9 @@ msgstr "گزینه‌های به‌روزرسانی"
 msgid "MASQUE Path"
 msgstr "مسیر MASQUE"
 
+msgid "MASQUE XMUX connections"
+msgstr "تعداد اتصال‌های MASQUE XMUX"
+
 msgid "Custom HTTP Headers"
 msgstr "سرآیندهای سفارشی HTTP"
 
@@ -2608,6 +2638,12 @@ msgstr "تبدیل اشتراک: گره Snell %s کنار گذاشته شد؛ Si
 
 msgid "Subscription conversion: discard Snell node %s, Sing-Box does not support Snell versions below 4."
 msgstr "تبدیل اشتراک: گره Snell %s کنار گذاشته شد؛ Sing-Box نسخه‌های Snell پایین‌تر از 4 را پشتیبانی نمی‌کند."
+
+msgid "Subscription conversion: discard WireGuard node %s, the current core does not support AmneziaWG."
+msgstr "تبدیل اشتراک: گره WireGuard %s کنار گذاشته شد؛ هسته فعلی از AmneziaWG پشتیبانی نمی‌کند."
+
+msgid "Subscription conversion: discard MASQUE node %s, the current core does not support h3-l4proxy transport."
+msgstr "تبدیل اشتراک: گره MASQUE %s کنار گذاشته شد؛ هسته فعلی از انتقال h3-l4proxy پشتیبانی نمی‌کند."
 
 msgid "Subscription conversion: skip a malformed node."
 msgstr "تبدیل اشتراک: گره با قالب ناقص رد شد."

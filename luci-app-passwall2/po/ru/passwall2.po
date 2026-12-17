@@ -109,6 +109,9 @@ msgstr "SOCKS-сервер"
 msgid "Current Node"
 msgstr "Активный сервер"
 
+msgid "Port Status"
+msgstr "Состояние портов"
+
 msgid "Listen Port"
 msgstr "Порт прослушивания"
 
@@ -434,6 +437,12 @@ msgstr "Количество предпочтительных узлов"
 msgid "The load balancer selects the optimal number of nodes, and traffic is randomly distributed among them."
 msgstr "Балансировщик выбирает указанное количество наилучших узлов и распределяет трафик между ними случайным образом."
 
+msgid "Maximum RTT (second)"
+msgstr "Максимальное RTT (секунды)"
+
+msgid "The maximum acceptable RTT duration for speed tests."
+msgstr "Максимально допустимая длительность RTT при проверке скорости."
+
 msgid "Failure Tolerance (%)"
 msgstr "Допуск на отказ (%)"
 
@@ -508,6 +517,9 @@ msgstr "Экспорт в ссылку"
 
 msgid "Generate QRCode"
 msgstr "Сгенерировать QR-код"
+
+msgid "Share URL is too long to generate a QR code."
+msgstr "Ссылка для обмена слишком длинная для создания QR-кода."
 
 msgid "Export Config File"
 msgstr "Экспорт конфигурации"
@@ -604,6 +616,9 @@ msgstr "Размер окна приёма соединения QUIC"
 
 msgid "QUIC concurrent bidirectional streams"
 msgstr "Макс. количество одновременных двунаправленных потоков QUIC"
+
+msgid "Keep Alive"
+msgstr "Поддержание соединения"
 
 msgid "QUIC KeepAlive interval"
 msgstr "Интервал QUIC KeepAlive"
@@ -763,6 +778,18 @@ msgstr "Список прямых IP-адресов"
 
 msgid "These had been joined ip addresses will connect directly (not entering the core)."
 msgstr "Эти объединенные IP-адреса будут подключаться напрямую (не входя в ядро ​​сети)."
+
+msgid "Direct User"
+msgstr "Непосредственный пользователь"
+
+msgid "The specified users will connect directly (not entering the core)."
+msgstr "Указанные пользователи будут подключаться напрямую (не проходя через ядро)."
+
+msgid "Direct Group"
+msgstr "Прямая Группа"
+
+msgid "The specified groups will connect directly (not entering the core)."
+msgstr "IP-адреса указанных групп будут подключаться напрямую (не проходя через ядро)."
 
 msgid "Sniffing"
 msgstr "Анализ трафика"
@@ -1370,6 +1397,9 @@ msgstr "Используется, если в ссылке на узел это�
 msgid "%s Node Use Type"
 msgstr "Тип использования сервера %s"
 
+msgid "Other"
+msgstr "Другие"
+
 msgid "UDP relay mode"
 msgstr "Режим ретрансляции UDP"
 
@@ -1574,8 +1604,11 @@ msgstr "Не удалось переместить файл в: %s"
 msgid "An XHttpObject in JSON format, used for sharing."
 msgstr "XHttpObject в формате JSON, используется для обмена настройками."
 
-msgid "Enable Mux.Cool"
-msgstr "Включить Mux.Cool"
+msgid "Multiplex"
+msgstr "Мультиплексирование"
+
+msgid "Mux protocol"
+msgstr "Протокол мультиплексирования"
 
 msgid "Mux concurrency"
 msgstr "Макс. параллельных соединений"
@@ -1585,12 +1618,6 @@ msgstr "Макс. параллельных соединений XUDP"
 
 msgid "Padding"
 msgstr "Заполнение"
-
-msgid "Enable early data"
-msgstr "Включить 0-RTT данные"
-
-msgid "Early data length"
-msgstr "Макс. длина 0-RTT данных"
 
 msgid "Early data header name"
 msgstr "Имя HTTP-заголовка для 0-RTT"
@@ -2511,6 +2538,9 @@ msgstr "Параметры обновления"
 msgid "MASQUE Path"
 msgstr "Путь MASQUE"
 
+msgid "MASQUE XMUX connections"
+msgstr "Количество соединений MASQUE XMUX"
+
 msgid "Custom HTTP Headers"
 msgstr "Пользовательские HTTP-заголовки"
 
@@ -2609,6 +2639,12 @@ msgstr "Преобразование подписки: узел Snell %s про�
 
 msgid "Subscription conversion: discard Snell node %s, Sing-Box does not support Snell versions below 4."
 msgstr "Преобразование подписки: узел Snell %s пропущен, Sing-Box не поддерживает версии Snell ниже 4."
+
+msgid "Subscription conversion: discard WireGuard node %s, the current core does not support AmneziaWG."
+msgstr "Преобразование подписки: узел WireGuard %s пропущен, текущее ядро не поддерживает AmneziaWG."
+
+msgid "Subscription conversion: discard MASQUE node %s, the current core does not support h3-l4proxy transport."
+msgstr "Преобразование подписки: узел MASQUE %s пропущен, текущее ядро не поддерживает транспорт h3-l4proxy."
 
 msgid "Subscription conversion: skip a malformed node."
 msgstr "Преобразование подписки: узел с неполным форматом пропущен."

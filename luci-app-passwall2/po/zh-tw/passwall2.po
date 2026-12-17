@@ -109,6 +109,9 @@ msgstr "Socks 節點"
 msgid "Current Node"
 msgstr "當前節點"
 
+msgid "Port Status"
+msgstr "連接埠狀態"
+
 msgid "Listen Port"
 msgstr "監聽端口"
 
@@ -434,6 +437,12 @@ msgstr "優選節點數量"
 msgid "The load balancer selects the optimal number of nodes, and traffic is randomly distributed among them."
 msgstr "負載均衡器選出最優節點的個數，流量將在這几個節點中随機分配。"
 
+msgid "Maximum RTT (second)"
+msgstr "最大 RTT（秒）"
+
+msgid "The maximum acceptable RTT duration for speed tests."
+msgstr "測速時最高可接受的 RTT 時長。"
+
 msgid "Failure Tolerance (%)"
 msgstr "測速失敗率容忍度（%）"
 
@@ -505,6 +514,9 @@ msgstr "導出分享URL"
 
 msgid "Generate QRCode"
 msgstr "生成二维码"
+
+msgid "Share URL is too long to generate a QR code."
+msgstr "分享連結過長，無法產生 QR 碼。"
 
 msgid "Export Config File"
 msgstr "導出配置文件"
@@ -595,6 +607,9 @@ msgstr "QUIC 連接接收窗口"
 
 msgid "QUIC concurrent bidirectional streams"
 msgstr "QUIC 並發双向流的最大數量"
+
+msgid "Keep Alive"
+msgstr "保持連線"
 
 msgid "QUIC KeepAlive interval"
 msgstr "QUIC KeepAlive 間隔"
@@ -754,6 +769,18 @@ msgstr "直連 IP 列表"
 
 msgid "These had been joined ip addresses will connect directly (not entering the core)."
 msgstr "加入的IP段将直接連接（不進入内核）。"
+
+msgid "Direct User"
+msgstr "直連用戶(UID)"
+
+msgid "The specified users will connect directly (not entering the core)."
+msgstr "指定用戶(UID)将直接連接（不進入内核）。"
+
+msgid "Direct Group"
+msgstr "直連組(GID)"
+
+msgid "The specified groups will connect directly (not entering the core)."
+msgstr "指定組(GID)将直接連接（不進入内核）。"
 
 msgid "Sniffing"
 msgstr "流量嗅探"
@@ -1361,6 +1388,9 @@ msgstr "當節點連結未包含該參數時，將使用此設定。"
 msgid "%s Node Use Type"
 msgstr "%s 節點使用類型"
 
+msgid "Other"
+msgstr "其他"
+
 msgid "UDP relay mode"
 msgstr "UDP中继模式"
 
@@ -1565,8 +1595,11 @@ msgstr "無法移動新文件到：%s"
 msgid "An XHttpObject in JSON format, used for sharing."
 msgstr "JSON 格式的 XHttpObject，用來實现分享。"
 
-msgid "Enable Mux.Cool"
-msgstr "啟用 Mux.Cool"
+msgid "Multiplex"
+msgstr "多路複用"
+
+msgid "Mux protocol"
+msgstr "多路複用協議"
 
 msgid "Mux concurrency"
 msgstr "最大並發連接數"
@@ -1576,12 +1609,6 @@ msgstr "XUDP 最大並發連接數"
 
 msgid "Padding"
 msgstr "填充"
-
-msgid "Enable early data"
-msgstr "啟用前置數据"
-
-msgid "Early data length"
-msgstr "前置數据最大长度"
 
 msgid "Early data header name"
 msgstr "前置數据 HTTP 头名"
@@ -2502,6 +2529,9 @@ msgstr "更新選項"
 msgid "MASQUE Path"
 msgstr "MASQUE 路徑"
 
+msgid "MASQUE XMUX connections"
+msgstr "MASQUE XMUX 連線數"
+
 msgid "Custom HTTP Headers"
 msgstr "自訂 HTTP 請求標頭"
 
@@ -2600,6 +2630,12 @@ msgstr "訂閱轉換：捨棄 Snell 節點 %s，Sing-Box 不支援 Snell + %s"
 
 msgid "Subscription conversion: discard Snell node %s, Sing-Box does not support Snell versions below 4."
 msgstr "訂閱轉換：捨棄 Snell 節點 %s，Sing-Box 不支援低於 4 的 Snell 版本。"
+
+msgid "Subscription conversion: discard WireGuard node %s, the current core does not support AmneziaWG."
+msgstr "訂閱轉換：捨棄 WireGuard 節點 %s，目前核心不支援 AmneziaWG。"
+
+msgid "Subscription conversion: discard MASQUE node %s, the current core does not support h3-l4proxy transport."
+msgstr "訂閱轉換：捨棄 MASQUE 節點 %s，目前核心不支援 h3-l4proxy 傳輸。"
 
 msgid "Subscription conversion: skip a malformed node."
 msgstr "訂閱轉換：略過格式不完整的節點。"
