@@ -6,10 +6,14 @@ on:
     paths:
       - 'luci-app-passwall2/**'
       - '.github/workflows/test-build.yml'
+      - 'tests/shunt/**'
+      - 'scripts/offline-bundle/**'
   pull_request:
     paths:
       - 'luci-app-passwall2/**'
       - '.github/workflows/test-build.yml'
+      - 'tests/shunt/**'
+      - 'scripts/offline-bundle/**'
   workflow_dispatch:
 
 permissions:
@@ -21,14 +25,14 @@ concurrency:
 
 jobs:
   sdk-build:
-    name: OpenWrt 24.10.4 / x86_64 / IPK
+    name: iStoreOS 22.03.7 / x86_64 / offline IPK bundle
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      SDK_BASE_URL: https://downloads.openwrt.org/releases/24.10.4/targets/x86/64
-      SDK_ARCHIVE: openwrt-sdk-24.10.4-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst
-      SDK_SHA256: 229e871f734a2cee5ce3ad6a3e98d3836b0899bfdeaea4d9c2c5cc7b1fce1407
-      GOLANG_FEED_COMMIT: d476ff893f1aa18cc8b2833bc896048ae05fd7e7
+      SDK_BASE_URL: https://downloads.openwrt.org/releases/22.03.7/targets/x86/64
+      SDK_ARCHIVE: openwrt-sdk-22.03.7-x86-64_gcc-11.2.0_musl.Linux-x86_64.tar.xz
+      SDK_SHA256: a49b1269a4869eadafbd1a95c3822bbc3f968e9a6a6207deee68f117982e5630
+      PACKAGES_FEED_COMMIT: 9260a562221132ade05f04c3e4750dfcff4e1941
     defaults:
       run:
         shell: bash
@@ -37,6 +41,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Test rule preproxy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.1
+          lua5.1 tests/shunt/run.lua "$GITHUB_WORKSPACE"
+          find luci-app-passwall2/luasrc luci-app-passwall2/root -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
 
       - name: Install SDK build dependencies
         run: |
@@ -68,25 +79,19 @@ jobs:
         run: |
           echo "$SDK_SHA256  $SDK_ARCHIVE" | sha256sum --check --strict
           mkdir sdk
-          tar --zstd -xf "$SDK_ARCHIVE" -C sdk --strip-components=1
+          tar -xJf "$SDK_ARCHIVE" -C sdk --strip-components=1
 
       - name: Install feeds and local package
         working-directory: ${{ runner.temp }}/sdk
         run: |
           # Use the SDK's matching feeds, plus PassWall's dependency definitions.
           echo 'src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main' >> feeds.conf.default
+          sed -i -e 's|git.openwrt.org/feed|github.com/openwrt|g' \
+            -e 's|git.openwrt.org/project|github.com/openwrt|g' \
+            -e 's|git.openwrt.org/openwrt|github.com/openwrt|g' \
+            -e 's|git://github.com/|https://github.com/|g' feeds.conf.default
           ./scripts/feeds update -a
-          # Current geoview requires Go >= 1.25; the 24.10 feed supplies Go 1.23.
-          # Match upstream's toolchain update, pinned to a reviewed feed commit.
-          toolchain_source="$RUNNER_TEMP/packages-toolchain"
-          git init "$toolchain_source"
-          git -C "$toolchain_source" remote add origin https://github.com/openwrt/packages.git
-          git -C "$toolchain_source" sparse-checkout init --cone
-          git -C "$toolchain_source" sparse-checkout set lang/golang
-          git -C "$toolchain_source" fetch --depth=1 origin "$GOLANG_FEED_COMMIT"
-          git -C "$toolchain_source" checkout --detach FETCH_HEAD
-          rm -rf feeds/packages/lang/golang
-          cp -a "$toolchain_source/lang/golang" feeds/packages/lang/
+          git -C feeds/packages checkout --detach "$PACKAGES_FEED_COMMIT"
           ./scripts/feeds update -i packages
           ./scripts/feeds install -a
           # Build the checked-out commit (including PR changes), not the remote main branch.
@@ -95,13 +100,18 @@ jobs:
           {
             echo "source_commit=$GITHUB_SHA"
             echo "sdk=$SDK_ARCHIVE"
-            echo "golang_feed_commit=$GOLANG_FEED_COMMIT"
+            echo "packages_feed_commit=$PACKAGES_FEED_COMMIT"
             for feed in feeds/*; do
               if [ -d "$feed/.git" ] || [ -f "$feed/.git" ]; then
                 echo "$(basename "$feed")=$(git -C "$feed" rev-parse HEAD)"
               fi
             done
           } > build-info.txt
+
+      - name: Set the bundled HAProxy release
+        working-directory: ${{ runner.temp }}/sdk
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/offline-bundle/prepare_haproxy.py" feeds/packages/net/haproxy/Makefile
 
       - name: Configure package build
         working-directory: ${{ runner.temp }}/sdk
@@ -112,6 +122,7 @@ jobs:
           CONFIG_ALL=n
           CONFIG_AUTOREMOVE=n
           CONFIG_PACKAGE_luci-app-passwall2=m
+          CONFIG_PACKAGE_haproxy=m
           CONFIG_LUCI_LANG_zh_Hans=y
           CONFIG_LUCI_LANG_zh_Hant=y
           EOF
@@ -122,11 +133,24 @@ jobs:
         working-directory: ${{ runner.temp }}/sdk
         run: |
           set -o pipefail
-          make package/luci-app-passwall2/compile -j"$(nproc)" V=s 2>&1 | tee build.log
+          make package/haproxy/compile -j"$(nproc)" V=s 2>&1 | tee native-build.log
+          # Compile the LuCI host tools; runtime cores are provided by the pinned
+          # upstream IPKs assembled and checked in the following step.
+          host_targets=(package/lua/host/compile package/luci-base/host/compile)
+          if grep -qx 'CONFIG_LUCI_SRCDIET=y' .config; then host_targets+=(package/luasrcdiet/host/compile); fi
+          if grep -qx 'CONFIG_LUCI_CSSTIDY=y' .config; then host_targets+=(package/csstidy/host/compile); fi
+          make "${host_targets[@]}" -j"$(nproc)" V=s 2>&1 | tee host-build.log
+          make package/luci-app-passwall2/compile NO_DEPS=1 -j"$(nproc)" V=s 2>&1 | tee build.log
           mkdir -p artifacts
           find bin/packages -type f \( -name 'luci-app-passwall2_*.ipk' -o -name 'luci-i18n-passwall2-*.ipk' \) \
             -exec cp -t artifacts {} +
           compgen -G 'artifacts/luci-app-passwall2_*.ipk' > /dev/null
+
+      - name: Assemble and check the offline bundle
+        working-directory: ${{ runner.temp }}/sdk
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/offline-bundle/build.py" \
+            --sdk "$PWD" --output "$PWD/offline" --source-commit "$GITHUB_SHA"
 
       - name: Upload packages and diagnostics
         if: always()
@@ -139,5 +163,10 @@ jobs:
           path: |
             ${{ runner.temp }}/sdk/artifacts/*.ipk
             ${{ runner.temp }}/sdk/build.log
+            ${{ runner.temp }}/sdk/native-build.log
+            ${{ runner.temp }}/sdk/host-build.log
+            ${{ runner.temp }}/sdk/offline/*.tar.gz
+            ${{ runner.temp }}/sdk/offline/*/manifest.json
+            ${{ runner.temp }}/sdk/offline/*/checks/*.txt
             ${{ runner.temp }}/sdk/build-info.txt
             ${{ runner.temp }}/sdk/.config

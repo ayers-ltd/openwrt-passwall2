@@ -2,6 +2,7 @@ local api = require "luci.passwall2.api"
 api.set_default_cbi()
 
 local fs = api.fs
+local sys = api.sys
 local has_singbox = api.finded_com("sing-box")
 local has_xray = api.finded_com("xray")
 
@@ -112,15 +113,8 @@ o.default = "1"
 o:value("0", "Iptables")
 o:value("1", "Nftables")
 
----- Check the transparent proxy component
-local handle = io.popen("lsmod")
-local mods = ""
-if handle then
-	mods = handle:read("*a") or ""
-	handle:close()
-end
-
-if (mods:find("REDIRECT") and mods:find("TPROXY")) or (mods:find("nft_redir") and mods:find("nft_tproxy")) then
+local has_tproxy, has_ipv6_tproxy = api.get_transparent_proxy_support()
+if has_tproxy then
 	o = s:option(ListValue, "tcp_proxy_way", translate("TCP Proxy Way"))
 	o.default = "redirect"
 	o:value("redirect", "REDIRECT")
@@ -138,8 +132,7 @@ if (mods:find("REDIRECT") and mods:find("TPROXY")) or (mods:find("nft_redir") an
 		self.map:set(section, "tcp_proxy_way", value)
 	end
 
-	if mods:find("ip6table_mangle") or mods:find("nft_tproxy") then
-		---- IPv6 TProxy
+	if has_ipv6_tproxy then
 		o = s:option(Flag, "ipv6_tproxy", translate("IPv6 TProxy"),
 			"<font color='red'>" ..
 			translate("Experimental feature. Make sure that your node supports IPv6.") ..
@@ -194,6 +187,22 @@ o.validate = function(self, value)
 		end
 	end
 	return value
+end
+
+local users = api.split(sys.exec('cut -d: -f1 /etc/passwd | grep -E -v "root"') or {}, "\n")
+if #users > 0 then
+	o = s:option(MultiValue, "direct_users", translate("Direct User"), "<font color='red'>" .. translate("The specified users will connect directly (not entering the core).") .. "</font>")
+	for i, v in ipairs(users) do
+		o:value(v)
+	end
+end
+
+local groups = api.split(sys.exec('cut -d: -f1 /etc/group | grep -E -v "root"') or {}, "\n")
+if #groups > 0 then
+	o = s:option(MultiValue, "direct_groups", translate("Direct Group"), "<font color='red'>" .. translate("The specified groups will connect directly (not entering the core).") .. "</font>")
+	for i, v in ipairs(groups) do
+		o:value(v)
+	end
 end
 
 if has_xray then
