@@ -35,6 +35,12 @@ local haproxy_file = haproxy_path .. "/" .. haproxy_conf
 
 local f_out = io.open(haproxy_file, "a")
 
+-- This health-check tuning option was introduced in HAProxy 2.9. Older
+-- OpenWrt installations must still be able to start their existing balancers.
+local major, minor = sys.exec("haproxy -v 2>/dev/null"):match("HAProxy version (%d+)%.(%d+)")
+major, minor = tonumber(major) or 0, tonumber(minor) or 0
+local max_checks = (major > 2 or (major == 2 and minor >= 9))
+
 local haproxy_config = [[
 global
 	daemon
@@ -45,7 +51,7 @@ global
 	external-check
 	insecure-fork-wanted
 	spread-checks 20
-	tune.max-checks-per-thread 5
+{{max_checks}}
 
 defaults
 	mode tcp
@@ -74,6 +80,7 @@ resolvers mydns
 
 haproxy_config = haproxy_config:gsub("{{path}}",  haproxy_path)
 haproxy_config = haproxy_config:gsub("{{nbthread}}",  cpu_thread)
+haproxy_config = haproxy_config:gsub("{{max_checks}}", max_checks and "\ttune.max-checks-per-thread 5" or "")
 
 local mydns = ""
 local index = 0
