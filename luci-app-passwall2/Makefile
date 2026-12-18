@@ -7,8 +7,8 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-passwall2
 PKG_VERSION:=26.12.1
-PKG_RELEASE:=1.ruleproxy2.20261218
-PKG_PO_VERSION:=$(PKG_VERSION)-ruleproxy2.20261218
+PKG_RELEASE:=1.ruleproxy3.20261218
+PKG_PO_VERSION:=$(PKG_VERSION)-ruleproxy3.20261218
 
 PKG_CONFIG_DEPENDS:= \
 	CONFIG_PACKAGE_$(PKG_NAME)_Iptables_Transparent_Proxy \

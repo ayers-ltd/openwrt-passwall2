@@ -1,7 +1,5 @@
 #!/bin/sh
 
-lua /usr/share/passwall2/migrate_legacy.lua || exit 1
-
 if [ -e "/etc/config/ucitrack" ]; then
 	uci -q batch <<-EOF
 		delete ucitrack.@passwall2[-1]

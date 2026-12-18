@@ -28,24 +28,18 @@ landing node directly; a blocked default blocks the rule. An unavailable default
 fails configuration generation instead of silently connecting directly. The
 default row itself cannot select this option as its preproxy.
 
-On upgrade, the package migrates legacy `preproxy_enabled`, `main_node` and `main`
-rule references to per-rule selectors. It also preserves the old firewall backend
-preference and copies legacy rule FakeDNS flags to the current shunt fields.
-Repeated migrations leave an already migrated configuration unchanged.
+FakeDNS, destination selection and explicit preproxies use the current upstream
+rule table and configuration schema. The fork does not add a second FakeIP
+implementation, legacy configuration migration, core compatibility checks or
+firewall policy changes. Existing installations should use the current upstream
+configuration schema before installing the package.
 
-Legacy Shadowsocks Libev nodes are migrated to the installed Shadowsocks Rust
-client only after its advertised cipher list has been checked. Unsupported ciphers
-abort migration before any configuration change. Node addresses, credentials and
-ciphers are preserved; migrating them to current Xray would break legacy CFB
-ciphers. Back up the configuration and verify installed core/client compatibility
-before upgrading an old installation.
-
-Run the shared routing and migration regression tests with:
+Run the rule regression tests with:
 
 ```sh
 lua5.1 tests/shunt/run.lua "$PWD"
 ```
 
-The fork's Test build workflow runs these checks and builds the LuCI and language
-IPKs from the tested Git revision. Device runtime validation remains separate from
-the SDK packaging check.
+The Test build workflow validates and builds the LuCI and language IPKs. The
+separate offline bundle includes its pinned cores and dependencies. Building an
+artifact does not install it on a router.
