@@ -97,6 +97,8 @@ def main():
                 indexes.append(info)
 
     roots = ['luci-app-passwall2', 'luci-i18n-passwall2-zh-cn', 'haproxy'] + LOCK['core_packages']
+    assert pool['luci-app-passwall2']['Version'] == LOCK['release'], 'Wrong application revision'
+    assert pool['luci-i18n-passwall2-zh-cn']['Version'] == LOCK['release'], 'Wrong language revision'
     assert pool['haproxy']['Version'].startswith(LOCK['haproxy_version'] + '-'), 'Wrong HAProxy release'
     queue = deque(roots)
     selected, prerequisites = {}, set()

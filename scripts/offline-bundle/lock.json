@@ -1,6 +1,6 @@
 {
   "target": "istoreos-22.03.7-x86_64",
-  "release": "26.12.1-ruleproxy3.20261218",
+  "release": "26.12.1-ruleproxy4.20261218",
   "core_url": "https://github.com/Openwrt-Passwall/openwrt-passwall2/releases/download/26.12.1-1/packages_ipk_x86_64.zip",
   "core_sha256": "3d4fc128006af39079d3858bd0babb68972c9c3521a22fa041c9619c9b4b609f",
   "core_packages": ["xray-core", "sing-box", "shadowsocks-rust-sslocal", "chinadns-ng", "geoview", "tcping", "v2ray-geoip", "v2ray-geosite"],
